@@ -45,8 +45,10 @@ export async function GET(
     }
 
     const quizData = quizDoc.data()!;
-    // Assuming questions are embedded in the quiz document in NoSQL
-    const questions = quizData.questions || [];
+    // Strip correct answer keys before returning quiz payload to client
+    const safeQuestions = (Array.isArray(quizData.questions) ? quizData.questions : []).map(
+      ({ correctIndex, correctAnswer, answer, ...rest }: any) => rest
+    );
 
     return NextResponse.json({
       id: quizDoc.id,
@@ -54,8 +56,8 @@ export async function GET(
       description: quizData.description,
       passingScore: quizData.passingScore,
       rewardPoints: quizData.rewardPoints || 100,
-      questions: questions,
-      totalQuestions: questions.length,
+      questions: safeQuestions,
+      totalQuestions: safeQuestions.length,
     });
   } catch (error) {
     console.error('Error fetching quiz:', error);

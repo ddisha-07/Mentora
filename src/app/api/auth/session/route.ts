@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyFirebaseToken } from '@/utils/firebase/tokenVerifier';
+import { SESSION_COOKIE_NAME } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -12,7 +13,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing ID token' }, { status: 400 });
     }
 
-    // 1. Verify token with standalone, resilient verifier (Google JWKS + 60s clock skew tolerance)
     let decodedUser: { uid: string; email: string; name: string; picture?: string };
     try {
       decodedUser = await verifyFirebaseToken(idToken);
@@ -27,44 +27,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { uid, email, name, picture } = decodedUser;
+    const { uid } = decodedUser;
+    const { adminDb, adminAuth } = await import('@/utils/firebase/admin');
 
-    // 2. Verify user account exists in Firestore before allowing login
-    try {
-      const { adminDb } = await import('@/utils/firebase/admin');
-      const userRef = adminDb.collection('users').doc(uid);
-      const userDoc = await userRef.get();
-      if (!userDoc.exists) {
-        return NextResponse.json(
-          {
-            error: 'No account found for this user. Please create an account first.',
-            notRegistered: true,
-          },
-          { status: 404 }
-        );
-      }
-    } catch (dbError: any) {
-      if (dbError?.notRegistered) throw dbError;
-      console.warn('Firestore user existence check warning:', dbError);
-    }
-
-    // 3. Create session cookie (fallback to idToken if createSessionCookie is unavailable)
-    const expiresIn = 60 * 60 * 24 * 5 * 1000; // 5 days
-    let sessionCookieVal = idToken;
-
-    try {
-      const { adminAuth } = await import('@/utils/firebase/admin');
-      sessionCookieVal = await adminAuth.createSessionCookie(idToken, { expiresIn });
-    } catch (sessionCookieError: any) {
-      console.warn(
-        'createSessionCookie failed or uninitialized, using idToken as session cookie:',
-        sessionCookieError?.message || sessionCookieError
+    // Verify user account exists in Firestore (fail closed on DB failure)
+    const userDoc = await adminDb.collection('users').doc(uid).get();
+    if (!userDoc.exists) {
+      return NextResponse.json(
+        {
+          error: 'No account found for this user. Please create an account first.',
+          notRegistered: true,
+        },
+        { status: 404 }
       );
-      sessionCookieVal = idToken;
     }
+
+    // Mint genuine Firebase Session Cookie (5 days) rather than storing 1h idToken
+    const expiresIn = 60 * 60 * 24 * 5 * 1000;
+    const sessionCookieVal = await adminAuth.createSessionCookie(idToken, { expiresIn });
 
     const response = NextResponse.json({ status: 'success', uid }, { status: 200 });
-    response.cookies.set('mentora_session', sessionCookieVal, {
+    response.cookies.set(SESSION_COOKIE_NAME, sessionCookieVal, {
       maxAge: expiresIn / 1000,
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
@@ -87,45 +70,40 @@ export async function POST(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   try {
-    const sessionCookie = request.cookies.get('mentora_session')?.value || '';
+    const sessionCookie = request.cookies.get(SESSION_COOKIE_NAME)?.value || '';
     if (!sessionCookie) {
       return NextResponse.json({ user: null, onboardingComplete: false }, { status: 401 });
     }
 
+    const { adminAuth, adminDb } = await import('@/utils/firebase/admin');
     let uid: string;
+
     try {
-      const { adminAuth } = await import('@/utils/firebase/admin');
       const decodedClaims = await adminAuth.verifySessionCookie(sessionCookie, true);
       uid = decodedClaims.uid;
     } catch {
-      // Fallback: verify with verifyFirebaseToken
-      try {
-        const verified = await verifyFirebaseToken(sessionCookie);
-        uid = verified.uid;
-      } catch {
-        return NextResponse.json({ user: null, onboardingComplete: false }, { status: 401 });
-      }
+      return NextResponse.json({ user: null, onboardingComplete: false }, { status: 401 });
     }
 
-    // Retrieve up-to-date user details from Firestore if accessible
-    try {
-      const { adminDb } = await import('@/utils/firebase/admin');
-      const userDoc = await adminDb.collection('users').doc(uid).get();
-      if (userDoc.exists) {
-        const userData = userDoc.data();
-        return NextResponse.json({
-          user: userData,
-          onboardingComplete: userData?.onboardingComplete ?? true,
-        });
-      }
-    } catch (dbErr) {
-      console.warn('Firestore user fetch warning in GET session:', dbErr);
+    const userDoc = await adminDb.collection('users').doc(uid).get();
+    if (!userDoc.exists) {
+      return NextResponse.json({ user: null, onboardingComplete: false }, { status: 404 });
     }
 
-    // Default response if Firestore is offline or user doc pending
+    const raw = userDoc.data() || {};
+    const safeUser = {
+      userId: uid,
+      email: raw.email || '',
+      name: raw.fullName || raw.name || '',
+      role: raw.role || 'learner',
+      targetRole: raw.targetRole || null,
+      experienceLevel: raw.experienceLevel || null,
+      onboardingComplete: Boolean(raw.onboardingComplete),
+    };
+
     return NextResponse.json({
-      user: { userId: uid },
-      onboardingComplete: true,
+      user: safeUser,
+      onboardingComplete: Boolean(raw.onboardingComplete),
     });
   } catch (error) {
     console.error('Session retrieval error:', error);

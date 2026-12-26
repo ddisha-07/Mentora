@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
 
 type Theme = 'dark' | 'bright';
 
@@ -12,63 +12,69 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
+const THEME_EVENT = 'mentora-theme-change';
+
+function getThemeSnapshot(): Theme {
+  if (typeof window === 'undefined') return 'dark';
+  try {
+    const saved = localStorage.getItem('mentora_theme');
+    if (saved === 'bright' || saved === 'dark') return saved;
+  } catch {}
+  return 'dark';
+}
+
+function getServerThemeSnapshot(): Theme {
+  return 'dark';
+}
+
+function subscribeTheme(onStoreChange: () => void) {
+  if (typeof window === 'undefined') return () => {};
+  const handler = () => onStoreChange();
+  window.addEventListener('storage', handler);
+  window.addEventListener(THEME_EVENT, handler);
+  return () => {
+    window.removeEventListener('storage', handler);
+    window.removeEventListener(THEME_EVENT, handler);
+  };
+}
+
+function applyTheme(targetTheme: Theme) {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  if (targetTheme === 'bright') {
+    root.classList.add('bright');
+    root.classList.remove('dark');
+    root.setAttribute('data-theme', 'bright');
+    root.style.colorScheme = 'light';
+  } else {
+    root.classList.remove('bright');
+    root.classList.add('dark');
+    root.setAttribute('data-theme', 'dark');
+    root.style.colorScheme = 'dark';
+  }
+}
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = localStorage.getItem('mentora_theme') as Theme | null;
-        if (saved === 'bright' || saved === 'dark') return saved;
-        if (document.documentElement.classList.contains('bright')) return 'bright';
-      } catch {}
-    }
-    return 'dark';
-  });
-  const [mounted, setMounted] = useState(false);
+  // useSyncExternalStore returns 'dark' for SSR/hydration and syncs localStorage on client
+  // with zero hydration mismatch and no synchronous setState inside an effect.
+  const theme = useSyncExternalStore(
+    subscribeTheme,
+    getThemeSnapshot,
+    getServerThemeSnapshot
+  );
 
   useEffect(() => {
-    // Read persisted theme from localStorage or default to dark
-    try {
-      const savedTheme = localStorage.getItem('mentora_theme') as Theme | null;
-      if (savedTheme === 'bright' || savedTheme === 'dark') {
-        setThemeState(savedTheme);
-        applyTheme(savedTheme);
-      } else {
-        const isAlreadyBright = document.documentElement.classList.contains('bright');
-        if (isAlreadyBright) {
-          setThemeState('bright');
-          applyTheme('bright');
-        } else {
-          applyTheme('dark');
-        }
-      }
-    } catch {
-      applyTheme('dark');
-    }
-    setMounted(true);
-  }, []);
-
-  const applyTheme = (targetTheme: Theme) => {
-    const root = document.documentElement;
-    if (targetTheme === 'bright') {
-      root.classList.add('bright');
-      root.classList.remove('dark');
-      root.setAttribute('data-theme', 'bright');
-      root.style.colorScheme = 'light';
-    } else {
-      root.classList.remove('bright');
-      root.classList.add('dark');
-      root.setAttribute('data-theme', 'dark');
-      root.style.colorScheme = 'dark';
-    }
-  };
+    applyTheme(theme);
+  }, [theme]);
 
   const setTheme = (newTheme: Theme) => {
-    setThemeState(newTheme);
     try {
       localStorage.setItem('mentora_theme', newTheme);
     } catch {}
     applyTheme(newTheme);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(THEME_EVENT));
+    }
   };
 
   const toggleTheme = () => {

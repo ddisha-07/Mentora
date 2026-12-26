@@ -11,6 +11,7 @@ import {
   extractRequirementsFromJd,
   extractSkillsWithEvidence,
 } from '@/lib/ai/careerlensPrompts';
+import { applyRateLimit } from '@/lib/security/rateLimit';
 
 export const runtime = 'nodejs';
 
@@ -27,6 +28,13 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const limited = applyRateLimit(request, {
+    key: 'onboarding-extract',
+    limit: 15,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
+
   try {
     const contentType = request.headers.get('content-type') || '';
 

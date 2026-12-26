@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb, FieldValue } from '@/utils/firebase/admin';
 import { serializeDoc } from '@/lib/firestore/backendHelpers';
+import { applyRateLimit } from '@/lib/security/rateLimit';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -17,6 +18,13 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const limited = applyRateLimit(request, {
+    key: 'faqs_submit',
+    limit: 5,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
+
   try {
     const body = await request.json().catch(() => ({}));
     const question = String(body.question || '').trim();

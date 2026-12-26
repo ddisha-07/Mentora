@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb, FieldValue } from '@/utils/firebase/admin';
+import { adminDb, FieldValue } from '@/utils/firebase/admin';
+import { getAuthenticatedUser } from '@/lib/serverSession';
 import { buildJourney, classifyLevel, ExperienceLevel, predictSkillGaps } from '@/lib/personalization';
 
 const ROLE_SKILL_TARGETS: Record<string, string[]> = {
@@ -60,18 +61,10 @@ export async function POST(request: NextRequest) {
       currentSkills = [],
     } = body;
 
-    // 1. Identify user
-    const sessionCookie = request.cookies.get('mentora_session')?.value || '';
-    let resolvedUserId: string | null = null;
-    let userEmail = 'learner@mentora.ai';
-
-    if (sessionCookie) {
-      try {
-        const decodedClaims = await adminAuth.verifySessionCookie(sessionCookie, true);
-        resolvedUserId = decodedClaims.uid;
-        userEmail = decodedClaims.email || userEmail;
-      } catch (e) {}
-    }
+    // 1. Identify user via verified session
+    const sessionUser = await getAuthenticatedUser(request, { checkRevoked: true });
+    const resolvedUserId = sessionUser?.uid || null;
+    const userEmail = sessionUser?.email || 'learner@mentora.ai';
 
     if (!resolvedUserId) {
       // In NoSQL, if no session, we create an anonymous doc or error out. 

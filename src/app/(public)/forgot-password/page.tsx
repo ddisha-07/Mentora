@@ -18,7 +18,7 @@ function ForgotPasswordForm() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const prefill = searchParams.get('email');
+    const prefill = searchParams?.get('email');
     if (prefill && !email) {
       setEmail(prefill);
     }

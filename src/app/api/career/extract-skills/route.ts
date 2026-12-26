@@ -1,10 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
 import { extractSkillsFromCV, ALL_DATASET_SKILLS } from '@/lib/career/careerRolesDataset';
+import { redactPii } from '@/lib/careerlens/redaction';
+import { applyRateLimit } from '@/lib/security/rateLimit';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest) {
+  const limited = applyRateLimit(request, {
+    key: 'career-extract-skills',
+    limit: 20,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
+
   try {
     const body = await request.json().catch(() => ({}));
     const { cvText = '', linkedinText = '' } = body;
@@ -21,6 +30,7 @@ export async function POST(request: NextRequest) {
     const apiKey = process.env['GEMINI_API_KEY'];
     if (apiKey) {
       try {
+        const redactedCombinedText = redactPii(combinedText).redactedText;
         const ai = new GoogleGenAI({ apiKey });
         const prompt = `You are an AI resume parser trained on an industry skill dataset.
 Dataset skills reference:
@@ -28,7 +38,7 @@ ${ALL_DATASET_SKILLS.slice(0, 80).join(', ')}
 
 Document to parse:
 """
-${combinedText.slice(0, 10000)}
+${redactedCombinedText.slice(0, 10000)}
 """
 
 Extract all technical, analytical, domain, and soft skills possessed by this candidate that are explicitly mentioned or directly evidenced in this text.

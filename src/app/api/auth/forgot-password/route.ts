@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth } from '@/utils/firebase/admin';
 import { buildPasswordResetEmail } from '@/lib/email/passwordResetTemplate';
+import { applyRateLimit } from '@/lib/security/rateLimit';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -16,6 +17,13 @@ function resolveAppOrigin(request: NextRequest): string {
 }
 
 export async function POST(request: NextRequest) {
+  const limited = applyRateLimit(request, {
+    key: 'forgot_password',
+    limit: 5,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
+
   try {
     const body = await request.json().catch(() => ({}));
     const email = String(body?.email || '').trim().toLowerCase();

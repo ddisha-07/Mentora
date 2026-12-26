@@ -7,6 +7,8 @@ import {
   extractSkillsFromCV,
 } from '@/lib/career/careerRolesDataset';
 import { recommendCoursesForSkillGap } from '@/lib/career/courseRecommendationMatcher';
+import { redactPii } from '@/lib/careerlens/redaction';
+import { applyRateLimit } from '@/lib/security/rateLimit';
 
 export const runtime = 'nodejs';
 
@@ -216,6 +218,13 @@ function generateDynamicFallback(
 }
 
 export async function POST(request: NextRequest) {
+  const limited = applyRateLimit(request, {
+    key: 'analyze-profile',
+    limit: 15,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
+
   try {
     const body = await request.json();
     const {
@@ -256,6 +265,11 @@ export async function POST(request: NextRequest) {
       thinkingLevel: 'high',
     };
 
+    const redactedCv = cvText ? redactPii(String(cvText)).redactedText : 'Not provided';
+    const redactedLinkedin = linkedinText
+      ? redactPii(String(linkedinText)).redactedText
+      : 'Not provided';
+
     const userInput = `
 User Profile Input for Analysis:
 - User Acquired Skills (Extracted from CV/Resume & Selected):
@@ -266,12 +280,12 @@ ${userSkills.length > 0 ? userSkills.join(', ') : 'None explicitly specified'}
 
 - Uploaded CV / Resume Text:
 """
-${cvText || 'Not provided'}
+${redactedCv}
 """
 
 - LinkedIn Profile Details:
 """
-${linkedinText || 'Not provided'}
+${redactedLinkedin}
 """
 
 Please execute your sequential evaluation workflow now. Calculate the exact skill gap between the user's acquired skills and the required skills for "${futureGoal}" using the 50-role dataset knowledge base, and return the structured JSON result.
@@ -282,7 +296,7 @@ Please execute your sequential evaluation workflow now. Calculate the exact skil
     // 1. Try ai.interactions.create as configured in AI Studio
     try {
       const interaction = await ai.interactions.create({
-        model: 'models/gemini-3-flash-preview',
+        model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
         input: userInput,
         system_instruction: SYSTEM_INSTRUCTION,
         generation_config: generationConfig,

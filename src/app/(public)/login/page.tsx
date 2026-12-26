@@ -33,7 +33,7 @@ function LoginForm() {
     }
 
     // Check query params
-    const errorParam = searchParams.get('error');
+    const errorParam = searchParams?.get('error');
     if (errorParam) {
       setError(decodeURIComponent(errorParam.replace(/\+/g, ' ')));
     }

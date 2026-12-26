@@ -13,10 +13,18 @@ import type {
 } from '@/lib/careerlens';
 import { synthesizeGroundedNarrative } from '@/lib/ai/careerlensPrompts';
 import { getAuthenticatedUser } from '@/lib/serverSession';
+import { applyRateLimit } from '@/lib/security/rateLimit';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest) {
+  const limited = applyRateLimit(request, {
+    key: 'onboarding-analyze',
+    limit: 15,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
+
   try {
     const body = await request.json().catch(() => ({}));
     const targetMode: 'role' | 'jd' = body.targetMode === 'jd' ? 'jd' : 'role';

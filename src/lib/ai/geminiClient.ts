@@ -6,8 +6,8 @@ import { MENTORA_MASTER_SYSTEM_PROMPT } from "./mentoraMasterPrompt";
 const GEMINI_API_KEY =
   process.env.GEMINI_API_KEY || "";
 
-const PRIMARY_MODEL = process.env.GEMINI_MODEL || "gemini-3.6-flash";
-const BACKUP_MODEL = "gemini-3.7-flash";
+const PRIMARY_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const BACKUP_MODEL = process.env.GEMINI_BACKUP_MODEL || "gemini-2.0-flash";
 
 interface GenerateOptions {
   model?: string;
@@ -21,6 +21,10 @@ export async function callGemini(
   prompt: string,
   options: GenerateOptions = {}
 ): Promise<string> {
+  if (!GEMINI_API_KEY) {
+    throw new Error("GEMINI_API_KEY is not configured.");
+  }
+
   const model = options.model || PRIMARY_MODEL;
   const systemInstruction =
     options.systemInstruction || MENTORA_MASTER_SYSTEM_PROMPT;

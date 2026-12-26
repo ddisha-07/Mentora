@@ -2,8 +2,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { callGeminiJson } from "@/lib/ai/geminiClient";
 import { buildChatEditPrompt } from "@/lib/ai/mentoraMasterPrompt";
+import { verifyAdminRequest } from "@/lib/firestore/backendHelpers";
+import { applyRateLimit } from "@/lib/security/rateLimit";
 
 export async function POST(req: NextRequest) {
+  const auth = await verifyAdminRequest(req);
+  if (!auth.ok) return auth.response;
+
+  const limited = applyRateLimit(req, {
+    key: "courses-ai-admin",
+    limit: 20,
+    windowMs: 60_000,
+    identifier: auth.uid,
+  });
+  if (limited) return limited;
+
   try {
     const body = await req.json();
     const { message, courseContext, action, proposedChange } = body;

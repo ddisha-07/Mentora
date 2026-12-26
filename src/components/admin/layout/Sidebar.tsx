@@ -96,7 +96,7 @@ export default function Sidebar({ mobileOpen, onClose }: SidebarProps) {
             {nav.map((item) => {
               const isActive = item.exact
                 ? pathname === item.to
-                : pathname === item.to || pathname.startsWith(`${item.to}/`);
+                : pathname === item.to || Boolean(pathname?.startsWith(`${item.to}/`));
 
               return (
                 <Link

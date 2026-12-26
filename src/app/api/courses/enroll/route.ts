@@ -1,37 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { adminDb, adminAuth, FieldValue } from '@/utils/firebase/admin';
-import { verifyFirebaseToken } from '@/utils/firebase/tokenVerifier';
+import { adminDb, FieldValue } from '@/utils/firebase/admin';
+import { requireUser } from '@/lib/firestore/backendHelpers';
 import { devEnrollmentStore } from '@/lib/courses/enrollmentStore';
 
 export const dynamic = 'force-dynamic';
 
-async function resolveUserId(request: NextRequest): Promise<string | null> {
-  const sessionCookie = request.cookies.get('mentora_session')?.value || '';
-  if (sessionCookie) {
-    try {
-      const decodedClaims = await adminAuth.verifySessionCookie(sessionCookie, true);
-      return decodedClaims.uid;
-    } catch {
-      try {
-        const verified = await verifyFirebaseToken(sessionCookie);
-        return verified.uid;
-      } catch {}
-    }
-  }
-
-  const authHeader = request.headers.get('authorization');
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    const token = authHeader.substring(7);
-    try {
-      const verified = await verifyFirebaseToken(token);
-      return verified.uid;
-    } catch {}
-  }
-
-  return null;
-}
-
 export async function POST(request: NextRequest) {
+  const auth = await requireUser(request);
+  if (!auth.ok) return auth.response;
+
   try {
     const body = await request.json().catch(() => ({}));
     const {
@@ -48,17 +25,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'courseId is required' }, { status: 400 });
     }
 
-    const userId = (await resolveUserId(request)) || body.userId;
-
-    if (!userId) {
-      // Allow unauthenticated / guest usage
-      return NextResponse.json({
-        success: true,
-        enrolled: action === 'enroll',
-        guest: true,
-        courseId,
-      });
-    }
+    const userId = auth.uid;
 
     const docId = `${userId}_${courseId}`;
 

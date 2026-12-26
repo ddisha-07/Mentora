@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/serverSession';
+import { requireUser } from '@/lib/firestore/backendHelpers';
+import { applyRateLimit } from '@/lib/security/rateLimit';
 import type { CareerLensReport } from '@/lib/careerlens/types';
 
 export const dynamic = 'force-dynamic';
@@ -522,40 +524,58 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  try {
-    const sessionUser = await getAuthenticatedUser(request);
-    if (!sessionUser?.uid) {
-      return NextResponse.json({ persisted: false });
-    }
+  const auth = await requireUser(request);
+  if (!auth.ok) return auth.response;
 
+  const limited = applyRateLimit(request, {
+    key: 'dashboard_stats_enroll',
+    limit: 30,
+    windowMs: 60_000,
+    identifier: auth.uid,
+  });
+  if (limited) return limited;
+
+  try {
     const body = await request.json().catch(() => ({}));
     const courseId = String(body.courseId || '').trim();
     const enrolled = Boolean(body.enrolled);
 
-    if (!courseId) {
-      return NextResponse.json({ error: 'courseId is required' }, { status: 400 });
+    if (!courseId || !/^[A-Za-z0-9_.:-]{1,80}$/.test(courseId)) {
+      return NextResponse.json({ error: 'Valid courseId is required' }, { status: 400 });
     }
 
     const { adminDb, FieldValue } = await import('@/utils/firebase/admin');
-    const docRef = adminDb.collection('user_courses').doc(`${sessionUser.uid}_${courseId}`);
+    const docRef = adminDb.collection('user_courses').doc(`${auth.uid}_${courseId}`);
 
     if (enrolled) {
-      await docRef.set(
-        {
-          userId: sessionUser.uid,
-          courseId,
-          courseTitle: body.courseTitle ? String(body.courseTitle) : undefined,
-          courseCategory: body.courseCategory ? String(body.courseCategory) : undefined,
-          courseDescription: body.courseDescription ? String(body.courseDescription) : undefined,
-          status: 'in_progress',
-          progress: 0,
-          completedModuleIds: [],
-          startedAt: FieldValue.serverTimestamp(),
-          enrolledAt: FieldValue.serverTimestamp(),
-          lastAccessedAt: FieldValue.serverTimestamp(),
-        },
-        { merge: true }
-      );
+      const existingSnap = await docRef.get();
+      if (existingSnap.exists) {
+        await docRef.set(
+          {
+            lastAccessedAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
+      } else {
+        await docRef.set(
+          {
+            userId: auth.uid,
+            courseId,
+            courseTitle: body.courseTitle ? String(body.courseTitle).trim().slice(0, 140) : undefined,
+            courseCategory: body.courseCategory ? String(body.courseCategory).trim().slice(0, 80) : undefined,
+            courseDescription: body.courseDescription
+              ? String(body.courseDescription).trim().slice(0, 500)
+              : undefined,
+            status: 'in_progress',
+            progress: 0,
+            completedModuleIds: [],
+            startedAt: FieldValue.serverTimestamp(),
+            enrolledAt: FieldValue.serverTimestamp(),
+            lastAccessedAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
+      }
     } else {
       await docRef.delete();
     }
@@ -563,6 +583,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ persisted: true, courseId, enrolled });
   } catch (error: any) {
     console.warn('Dashboard course enroll warning:', error?.message || error);
-    return NextResponse.json({ persisted: false });
+    return NextResponse.json({ persisted: false }, { status: 500 });
   }
 }

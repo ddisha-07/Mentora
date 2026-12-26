@@ -3,6 +3,7 @@ import { answerCoachQuery } from '@/lib/ai/careerlensPrompts';
 import type { CareerLensReport } from '@/lib/careerlens';
 import { getAuthenticatedUser } from '@/lib/serverSession';
 import { adminDb, FieldValue } from '@/utils/firebase/admin';
+import { applyRateLimit } from '@/lib/security/rateLimit';
 
 export const runtime = 'nodejs';
 
@@ -30,6 +31,13 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const limited = applyRateLimit(request, {
+    key: 'kai-chat',
+    limit: 25,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
+
   try {
     const body = await request.json().catch(() => ({}));
     const question = String(body.message || '').trim();

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/utils/firebase/admin';
 import { getAuthenticatedUser } from '@/lib/serverSession';
 import { serializeDoc } from '@/lib/firestore/backendHelpers';
+import { applyRateLimit } from '@/lib/security/rateLimit';
 import type { CareerLensReport } from '@/lib/careerlens/types';
 
 export const dynamic = 'force-dynamic';
@@ -230,9 +231,24 @@ export async function GET(request: NextRequest) {
     const requestedPassportId = searchParams.get('passportId')?.trim();
 
     if (requestedPassportId) {
+      const limited = applyRateLimit(request, {
+        key: 'passport_lookup',
+        limit: 30,
+        windowMs: 60_000,
+      });
+      if (limited) return limited;
+
+      const normalizedId = requestedPassportId.toUpperCase();
+      if (!/^MTR-PASS-[A-F0-9]{6}$/.test(normalizedId)) {
+        return NextResponse.json(
+          { found: false, error: 'Invalid Skill Passport ID format.' },
+          { status: 400 }
+        );
+      }
+
       const usersSnap = await adminDb.collection('users').limit(200).get();
       const matchedUser = usersSnap.docs.find(
-        (d: any) => buildPassportId(d.id) === requestedPassportId
+        (d: any) => buildPassportId(d.id) === normalizedId
       );
       if (!matchedUser) {
         return NextResponse.json(

@@ -6,8 +6,21 @@ import {
   analyzeDocumentCurriculumPlacement,
   detectDomain,
 } from "@/lib/admin/services/courseGenerationEngine";
+import { verifyAdminRequest } from "@/lib/firestore/backendHelpers";
+import { applyRateLimit } from "@/lib/security/rateLimit";
 
 export async function POST(req: NextRequest) {
+  const auth = await verifyAdminRequest(req);
+  if (!auth.ok) return auth.response;
+
+  const limited = applyRateLimit(req, {
+    key: "courses-ai-admin",
+    limit: 20,
+    windowMs: 60_000,
+    identifier: auth.uid,
+  });
+  if (limited) return limited;
+
   try {
     const body = await req.json();
     const { title, description, category, duration_weeks, difficulty, document_info, documentInfo } = body;

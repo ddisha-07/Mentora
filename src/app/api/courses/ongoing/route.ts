@@ -1,45 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { adminDb, adminAuth } from '@/utils/firebase/admin';
-import { verifyFirebaseToken } from '@/utils/firebase/tokenVerifier';
+import { adminDb } from '@/utils/firebase/admin';
+import { getAuthenticatedUser } from '@/lib/serverSession';
 import { mockCourses } from '@/lib/admin/data/mockCourses';
 import { getTechDetails } from '@/lib/courses/courseFormatter';
 import { devEnrollmentStore } from '@/lib/courses/enrollmentStore';
 
 export const dynamic = 'force-dynamic';
 
-async function resolveUserId(request: NextRequest): Promise<string | null> {
-  const sessionCookie = request.cookies.get('mentora_session')?.value || '';
-  if (sessionCookie) {
-    try {
-      const decodedClaims = await adminAuth.verifySessionCookie(sessionCookie, true);
-      return decodedClaims.uid;
-    } catch {
-      try {
-        const verified = await verifyFirebaseToken(sessionCookie);
-        return verified.uid;
-      } catch {}
-    }
-  }
-
-  const authHeader = request.headers.get('authorization');
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    const token = authHeader.substring(7);
-    try {
-      const verified = await verifyFirebaseToken(token);
-      return verified.uid;
-    } catch {}
-  }
-
-  // Fallback check in query param for dev/testing
-  const queryUserId = request.nextUrl.searchParams.get('userId');
-  if (queryUserId) return queryUserId;
-
-  return null;
-}
-
 export async function GET(request: NextRequest) {
   try {
-    const userId = await resolveUserId(request);
+    const sessionUser = await getAuthenticatedUser(request);
+    const userId = sessionUser?.uid || null;
 
     // If no authenticated user, report not enrolled
     if (!userId) {

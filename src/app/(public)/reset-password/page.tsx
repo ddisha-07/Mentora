@@ -47,8 +47,8 @@ function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const { isBright } = useTheme();
 
-  const oobCode = searchParams.get('oobCode') || '';
-  const mode = searchParams.get('mode') || 'resetPassword';
+  const oobCode = searchParams?.get('oobCode') || '';
+  const mode = searchParams?.get('mode') || 'resetPassword';
 
   const [status, setStatus] = useState<ResetStatus>('verifying');
   const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);

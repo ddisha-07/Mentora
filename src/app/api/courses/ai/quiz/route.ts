@@ -2,8 +2,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { callGeminiJson } from "@/lib/ai/geminiClient";
 import { buildQuizEvaluationAndAnalysisPrompt } from "@/lib/ai/mentoraMasterPrompt";
+import { requireUser } from "@/lib/firestore/backendHelpers";
+import { applyRateLimit } from "@/lib/security/rateLimit";
 
 export async function POST(req: NextRequest) {
+  const auth = await requireUser(req);
+  if (!auth.ok) return auth.response;
+
+  const limited = applyRateLimit(req, {
+    key: "courses-ai-learner",
+    limit: 30,
+    windowMs: 60_000,
+    identifier: auth.uid,
+  });
+  if (limited) return limited;
+
   try {
     const body = await req.json();
     const { action, moduleTitle, questions, userAnswers } = body;

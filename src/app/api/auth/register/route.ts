@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyFirebaseToken } from '@/utils/firebase/tokenVerifier';
+import { SESSION_COOKIE_NAME } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -7,26 +8,34 @@ export const runtime = 'nodejs';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}));
-    const { idToken, fullName, targetRole, experienceLevel, role, isGoogle } = body;
+    const { idToken, fullName, targetRole, experienceLevel } = body;
 
     if (!idToken) {
       return NextResponse.json({ error: 'Missing ID token' }, { status: 400 });
     }
 
-    // Verify token with resilient multi-tier verifier
-    const decodedToken = await verifyFirebaseToken(idToken);
-    const { uid, email } = decodedToken;
+    // Cryptographically verify token (no unverified decode fallback)
+    let decodedToken;
+    try {
+      decodedToken = await verifyFirebaseToken(idToken);
+    } catch (verifyErr: any) {
+      return NextResponse.json(
+        { error: verifyErr?.message || 'Invalid or expired ID token' },
+        { status: 401 }
+      );
+    }
 
+    const { uid, email, name: tokenName, signInProvider } = decodedToken;
+    const isVerifiedGoogle = signInProvider === 'google.com';
+    const resolvedName = fullName?.trim() || tokenName || email?.split('@')[0] || 'Learner';
 
-    const resolvedName = fullName?.trim() || email?.split('@')[0] || 'Learner';
-    const allowedRoles = ['employee', 'admin', 'mentor', 'manager', 'learner'];
-    const resolvedRole = role && allowedRoles.includes(role) ? role : 'learner';
-
+    // Always assign default lowest-privilege role on public signup
     let currentUserData: any = {
       userId: uid,
       email: email || '',
       name: resolvedName,
-      role: resolvedRole,
+      fullName: resolvedName,
+      role: 'learner',
       status: 'active',
       targetRole: targetRole || null,
       experienceLevel: experienceLevel || null,
@@ -35,40 +44,27 @@ export async function POST(request: NextRequest) {
       onboardingComplete: false,
     };
 
-    // Best-effort Firestore user synchronization
-    try {
-      const { adminDb } = await import('@/utils/firebase/admin');
-      const userRef = adminDb.collection('users').doc(uid);
-      const userDoc = await userRef.get();
+    const { adminDb, adminAuth } = await import('@/utils/firebase/admin');
+    const userRef = adminDb.collection('users').doc(uid);
+    const userDoc = await userRef.get();
 
-      if (userDoc.exists) {
-        if (isGoogle) {
-          await userRef.update({
-            targetRole: targetRole || null,
-            experienceLevel: experienceLevel || null,
-            updatedAt: new Date(),
-          });
-          currentUserData = (await userRef.get()).data();
-        } else {
-          return NextResponse.json({ error: 'User already exists' }, { status: 409 });
-        }
+    if (userDoc.exists) {
+      if (isVerifiedGoogle) {
+        await userRef.update({
+          targetRole: targetRole || userDoc.data()?.targetRole || null,
+          experienceLevel: experienceLevel || userDoc.data()?.experienceLevel || null,
+          updatedAt: new Date(),
+        });
+        currentUserData = (await userRef.get()).data();
       } else {
-        await userRef.set(currentUserData);
+        return NextResponse.json({ error: 'User already exists' }, { status: 409 });
       }
-    } catch (dbError) {
-      console.warn('Register Firestore sync warning:', dbError);
+    } else {
+      await userRef.set(currentUserData);
     }
 
-    // Create session cookie (or fallback to idToken)
     const expiresIn = 60 * 60 * 24 * 5 * 1000;
-    let sessionCookie = idToken;
-    try {
-      const { adminAuth } = await import('@/utils/firebase/admin');
-      sessionCookie = await adminAuth.createSessionCookie(idToken, { expiresIn });
-    } catch (cookieErr) {
-      console.warn('Register createSessionCookie fallback to idToken:', cookieErr);
-      sessionCookie = idToken;
-    }
+    const sessionCookie = await adminAuth.createSessionCookie(idToken, { expiresIn });
 
     const response = NextResponse.json(
       {
@@ -78,7 +74,7 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
 
-    response.cookies.set('mentora_session', sessionCookie, {
+    response.cookies.set(SESSION_COOKIE_NAME, sessionCookie, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',

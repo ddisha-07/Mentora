@@ -172,6 +172,7 @@ export default function DashboardSidebar() {
 
   // Determine current active item ID based on route
   const getActiveItemId = (): string => {
+    if (!pathname) return 'dashboard';
     if (pathname === '/dashboard') return 'dashboard';
     if (pathname.startsWith('/dashboard/journeys')) return 'journeys';
     if (pathname.startsWith('/dashboard/courses')) return 'courses';
@@ -571,7 +572,7 @@ export default function DashboardSidebar() {
       </AnimatePresence>
 
       {/* ── 4. Go Premium Eduplex Card (Bottom-Left Corner) ───────────────── */}
-      <GoPremiumCard />
+      {!isExpanded && <GoPremiumCard />}
     </>
   );
 }

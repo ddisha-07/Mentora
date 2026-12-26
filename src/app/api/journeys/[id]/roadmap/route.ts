@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/utils/firebase/admin';
-import { getAuthenticatedUser } from '@/lib/serverSession';
+import { requireUser } from '@/lib/firestore/backendHelpers';
 
 const LEVEL_NAMES: Record<number, string> = {
   1: 'Days 1–30 · Foundations & Core Gaps',
@@ -12,41 +12,46 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const auth = await requireUser(request);
+  if (!auth.ok) return auth.response;
+
   try {
     const { id } = await params;
-    const sessionUser = await getAuthenticatedUser(request);
-    const userId = sessionUser?.uid || null;
+    const userId = auth.uid;
 
     let targetCourseId = id;
     let courseDocData: any = null;
     let courseDocId: string | null = null;
 
     if (id === 'active') {
-      if (userId) {
-        try {
-          const userCoursesSnap = await adminDb
-            .collection('courses')
-            .where('createdBy', '==', userId)
-            .get();
-          if (!userCoursesSnap.empty) {
-            const sorted = userCoursesSnap.docs.sort((a: any, b: any) => {
-              const timeA = a.data().createdAt?.toMillis?.() || new Date(a.data().createdAt || 0).getTime();
-              const timeB = b.data().createdAt?.toMillis?.() || new Date(b.data().createdAt || 0).getTime();
-              return timeB - timeA;
-            });
-            courseDocId = sorted[0].id;
-            courseDocData = sorted[0].data();
-          }
-        } catch {
-          // ignore
-        }
+      // Check courses created for/by this user first, then active enrolled user_courses
+      const userCoursesSnap = await adminDb
+        .collection('courses')
+        .where('createdBy', '==', userId)
+        .get();
+      if (!userCoursesSnap.empty) {
+        const sorted = userCoursesSnap.docs.sort((a: any, b: any) => {
+          const timeA = a.data().createdAt?.toMillis?.() || new Date(a.data().createdAt || 0).getTime();
+          const timeB = b.data().createdAt?.toMillis?.() || new Date(b.data().createdAt || 0).getTime();
+          return timeB - timeA;
+        });
+        courseDocId = sorted[0].id;
+        courseDocData = sorted[0].data();
       }
 
       if (!courseDocData) {
-        const snap = await adminDb.collection('courses').orderBy('createdAt', 'desc').limit(1).get();
-        if (!snap.empty) {
-          courseDocId = snap.docs[0].id;
-          courseDocData = snap.docs[0].data();
+        const enrolledSnap = await adminDb
+          .collection('user_courses')
+          .where('userId', '==', userId)
+          .limit(5)
+          .get();
+        const firstCid = enrolledSnap.docs[0]?.data()?.courseId;
+        if (firstCid) {
+          const docSnap = await adminDb.collection('courses').doc(String(firstCid)).get();
+          if (docSnap.exists) {
+            courseDocId = docSnap.id;
+            courseDocData = docSnap.data();
+          }
         }
       }
 
@@ -68,6 +73,24 @@ export async function GET(
         { error: 'No active journey found. Please complete onboarding first.' },
         { status: 404 }
       );
+    }
+
+    // Enforce ownership/access: owner, enrolled learner, or published catalog course
+    if (
+      courseDocData.createdBy &&
+      courseDocData.createdBy !== userId &&
+      courseDocData.status !== 'Published'
+    ) {
+      const ucSnap = await adminDb
+        .collection('user_courses')
+        .doc(`${userId}_${courseDocId}`)
+        .get();
+      if (!ucSnap.exists) {
+        return NextResponse.json(
+          { error: 'Forbidden: you do not have access to this roadmap.' },
+          { status: 403 }
+        );
+      }
     }
 
     // Retrieve modules for this course

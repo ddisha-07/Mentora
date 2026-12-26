@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb, FieldValue } from '@/utils/firebase/admin';
-
+import { adminDb, FieldValue } from '@/utils/firebase/admin';
+import { getAuthenticatedUser } from '@/lib/serverSession';
+import { applyRateLimit } from '@/lib/security/rateLimit';
 
 const DEMO_QUIZ_ID = '00000000-0000-0000-0000-000000000001';
 
@@ -10,6 +11,23 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
+    const sessionUser = await getAuthenticatedUser(request, { checkRevoked: true });
+    if (!sessionUser?.uid) {
+      return NextResponse.json(
+        { error: 'Authentication required to submit quiz attempt' },
+        { status: 401 }
+      );
+    }
+    const resolvedUserId = sessionUser.uid;
+
+    const limited = applyRateLimit(request, {
+      key: 'quiz_attempt',
+      limit: 20,
+      windowMs: 60_000,
+      identifier: resolvedUserId,
+    });
+    if (limited) return limited;
+
     const body = await request.json().catch(() => ({}));
     const { answers } = body;
 
@@ -36,27 +54,7 @@ export async function POST(
     const quizData = quizDoc.data()!;
     const questions = quizData.questions || [];
 
-    // 2. Determine user
-    const sessionCookie = request.cookies.get('mentora_session')?.value || '';
-    let resolvedUserId = body.userId;
-
-    if (sessionCookie) {
-      try {
-        const decodedClaims = await adminAuth.verifySessionCookie(sessionCookie, true);
-        resolvedUserId = decodedClaims.uid;
-      } catch (e) {
-        // Ignore
-      }
-    }
-
-    if (!resolvedUserId) {
-      return NextResponse.json(
-        { error: 'Authentication required to submit quiz attempt' },
-        { status: 401 }
-      );
-    }
-
-    // 3. Evaluate answers
+    // 2. Evaluate answers without defaulting missing answer keys to index 0
     let correctCount = 0;
     const totalQuestions = questions.length;
 
@@ -68,10 +66,14 @@ export async function POST(
         selected = answers[idx];
       }
 
-      // We assume correctIndex is stored in Firestore question object.
-      // If it's missing (e.g. demo data), we'll default to 0.
-      const correctIndex = q.correctIndex ?? 0;
-      const isCorrect = typeof selected === 'number' && selected === correctIndex;
+      const rawCorrect =
+        typeof q.correctIndex === 'number'
+          ? q.correctIndex
+          : typeof q.correctAnswer === 'number'
+            ? q.correctAnswer
+            : null;
+      const isCorrect =
+        rawCorrect !== null && typeof selected === 'number' && selected === rawCorrect;
       if (isCorrect) {
         correctCount++;
       }
@@ -79,7 +81,7 @@ export async function POST(
       return {
         questionId: q.id,
         selectedAnswer: selected,
-        correctAnswer: correctIndex,
+        correctAnswer: rawCorrect,
         isCorrect,
       };
     });
@@ -87,7 +89,22 @@ export async function POST(
     const percentage = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
     const passingThreshold = quizData.passingScore ?? 70;
     const passed = percentage >= passingThreshold;
-    const pointsToAward = passed ? (quizData.rewardPoints || 100) : 0;
+
+    // 3. Enforce idempotent XP reward (do not re-award XP for already-passed quizzes)
+    let alreadyPassed = false;
+    if (passed) {
+      const priorPassSnap = await adminDb
+        .collection('quiz_attempts')
+        .where('userId', '==', resolvedUserId)
+        .where('quizId', '==', targetQuizId)
+        .where('passed', '==', true)
+        .limit(1)
+        .get()
+        .catch(() => null);
+      alreadyPassed = Boolean(priorPassSnap && !priorPassSnap.empty);
+    }
+
+    const pointsToAward = passed && !alreadyPassed ? (quizData.rewardPoints || 100) : 0;
 
     // 4. Record quiz attempt
     const attemptRef = await adminDb.collection('quiz_attempts').add({
