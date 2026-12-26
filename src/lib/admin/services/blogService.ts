@@ -120,16 +120,16 @@ export async function addBlog(draft: Partial<BlogArticle>): Promise<BlogArticle>
 }
 
 export async function updateBlog(id: string, patch: Partial<BlogArticle>): Promise<BlogArticle | undefined> {
-  try {
-    if (typeof window !== "undefined") {
-      await fetch("/api/blogs", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, ...patch }),
-      });
+  if (typeof window !== "undefined") {
+    const res = await fetch("/api/blogs", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, ...patch }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || json?.success === false) {
+      throw new Error(json?.error || "Failed to update blog post");
     }
-  } catch (e) {
-    console.error("Failed to update blog via /api/blogs:", e);
   }
 
   _blogs = _blogs.map((b) =>
@@ -146,14 +146,14 @@ export async function updateBlog(id: string, patch: Partial<BlogArticle>): Promi
 }
 
 export async function deleteBlog(id: string): Promise<{ id: string }> {
-  try {
-    if (typeof window !== "undefined") {
-      await fetch(`/api/blogs?id=${encodeURIComponent(id)}`, {
-        method: "DELETE",
-      });
+  if (typeof window !== "undefined") {
+    const res = await fetch(`/api/blogs?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || json?.success === false) {
+      throw new Error(json?.error || "Failed to delete blog post");
     }
-  } catch (e) {
-    console.error("Failed to delete blog via /api/blogs:", e);
   }
 
   _blogs = _blogs.filter((b) => b.id !== id);

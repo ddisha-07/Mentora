@@ -1,45 +1,32 @@
-// src/lib/admin/services/courseService.ts
+import { mockCourses } from '../data/mockCourses';
+import { adminApiRequest } from './apiClient';
+import { uid } from '../utils';
+import { getTopicTileTemplate, isTemplateThumbnail } from './courseGenerationEngine';
 
-import { mockCourses } from "../data/mockCourses";
-import { uid, delay } from "../utils";
-import { getTopicTileTemplate, isTemplateThumbnail } from "./courseGenerationEngine";
+const STORAGE_KEY = 'mentora_admin_courses_v2';
 
-const STORAGE_KEY = "mentora_admin_courses_v2";
-
-// Helper to get courses from persistent localStorage or mock initial data
-function loadCoursesFromStorage(): any[] {
-  if (typeof window === "undefined") return [...mockCourses];
-
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
-      }
-    }
-    // First time load: seed from mockCourses and persist
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(mockCourses));
-    return [...mockCourses];
-  } catch (err) {
-    console.error("Failed to load courses from localStorage:", err);
-    return [...mockCourses];
-  }
-}
-
-function persistCourses(courses: any[]) {
-  if (typeof window !== "undefined") {
+function cacheCourses(courses: any[]) {
+  if (typeof window !== 'undefined') {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(courses));
-    } catch (err) {
-      console.error("Failed to persist courses to localStorage:", err);
+    } catch {
+      // ignore quota limits
     }
   }
 }
 
 export async function fetchCourses(): Promise<any[]> {
-  await delay(200);
-  return loadCoursesFromStorage();
+  if (typeof window === 'undefined') return [...mockCourses];
+  try {
+    const res = await adminApiRequest<{ data: any[] }>('/api/admin/courses');
+    if (Array.isArray(res.data)) {
+      cacheCourses(res.data);
+      return res.data;
+    }
+  } catch (err) {
+    console.warn('fetchCourses Firestore fallback warning:', err);
+  }
+  return [...mockCourses];
 }
 
 export async function getCourses(): Promise<any[]> {
@@ -47,76 +34,61 @@ export async function getCourses(): Promise<any[]> {
 }
 
 export async function createCourse(courseDraft: any): Promise<any> {
-  await delay(250);
-  const courses = loadCoursesFromStorage();
-  const courseId = courseDraft.id || uid("crs");
-
-  // Derive dynamic topic template for consistent aesthetic styling if fields are not specified
+  const courseId = courseDraft.id || uid('crs');
   const tileTemplate = getTopicTileTemplate({
     title: courseDraft.title,
     category: courseDraft.category,
     description: courseDraft.description,
   });
-
-  const hasCustomThumbnail = Boolean(courseDraft.thumbnail?.trim() && !isTemplateThumbnail(courseDraft.thumbnail));
+  const hasCustomThumbnail = Boolean(
+    courseDraft.thumbnail?.trim() && !isTemplateThumbnail(courseDraft.thumbnail)
+  );
 
   const newCourse = {
     id: courseId,
-    status: courseDraft.status || "Draft",
+    status: courseDraft.status || 'Draft',
     enrolled: courseDraft.enrolled || 0,
     modules: courseDraft.modules || [],
     resources: courseDraft.resources || null,
     updatedAt: new Date().toISOString().slice(0, 10),
     coverColor: courseDraft.coverColor?.trim() || tileTemplate.accentColor,
     description: courseDraft.description?.trim() || tileTemplate.description,
-    level: courseDraft.level || "Beginner",
-    duration: courseDraft.duration !== undefined ? courseDraft.duration : "",
-    thumbnail: hasCustomThumbnail ? courseDraft.thumbnail.trim() : "",
+    level: courseDraft.level || 'Beginner',
+    duration: courseDraft.duration !== undefined ? courseDraft.duration : '',
+    thumbnail: hasCustomThumbnail ? courseDraft.thumbnail.trim() : tileTemplate.thumbnail,
     hasCustomThumbnail,
     ...courseDraft,
   };
 
-  // Ensure fallbacks are applied if courseDraft had empty strings
   if (!newCourse.thumbnail?.trim()) newCourse.thumbnail = tileTemplate.thumbnail;
   if (!newCourse.description?.trim()) newCourse.description = tileTemplate.description;
   if (!newCourse.coverColor?.trim()) newCourse.coverColor = tileTemplate.accentColor;
 
-  // Check if course already exists (e.g. updating an existing draft)
-  const existingIdx = courses.findIndex((c) => c.id === newCourse.id);
-  let updatedCourses: any[];
-
-  if (existingIdx >= 0) {
-    updatedCourses = [...courses];
-    updatedCourses[existingIdx] = newCourse;
-  } else {
-    updatedCourses = [newCourse, ...courses];
-  }
-
-  persistCourses(updatedCourses);
-  return newCourse;
+  const res = await adminApiRequest<{ data: any }>('/api/admin/courses', {
+    method: 'POST',
+    body: JSON.stringify(newCourse),
+  });
+  return res.data || newCourse;
 }
 
 export const addCourse = createCourse;
 
 export async function updateCourse(id: string, patch: any): Promise<any> {
-  await delay(150);
-  const courses = loadCoursesFromStorage();
-
-  const updatedCourses = courses.map((c) =>
-    c.id === id
-      ? { ...c, ...patch, updatedAt: new Date().toISOString().slice(0, 10) }
-      : c
-  );
-
-  persistCourses(updatedCourses);
-  return updatedCourses.find((c) => c.id === id);
+  const res = await adminApiRequest<{ data: any }>('/api/admin/courses', {
+    method: 'PUT',
+    body: JSON.stringify({
+      id,
+      ...patch,
+      updatedAt: new Date().toISOString().slice(0, 10),
+    }),
+  });
+  return res.data;
 }
 
 export async function deleteCourse(id: string): Promise<{ id: string }> {
-  await delay(150);
-  const courses = loadCoursesFromStorage();
-  const filtered = courses.filter((c) => c.id !== id);
-  persistCourses(filtered);
+  await adminApiRequest(`/api/admin/courses?id=${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
   return { id };
 }
 
@@ -125,92 +97,73 @@ export async function setCourseStatus(id: string, status: string): Promise<any> 
 }
 
 export async function addModule(courseId: string, moduleDraft: any): Promise<any> {
-  await delay(150);
-  const courses = loadCoursesFromStorage();
-  const newModule = { id: uid("mod"), lessons: [], subtopics: [], ...moduleDraft };
-
-  const updatedCourses = courses.map((c) =>
-    c.id === courseId ? { ...c, modules: [...(c.modules || []), newModule] } : c
-  );
-
-  persistCourses(updatedCourses);
+  const courses = await fetchCourses();
+  const target = courses.find((c) => c.id === courseId);
+  const newModule = { id: uid('mod'), lessons: [], subtopics: [], ...moduleDraft };
+  await updateCourse(courseId, {
+    modules: [...(target?.modules || []), newModule],
+  });
   return newModule;
 }
 
 export async function deleteModule(courseId: string, moduleId: string): Promise<{ moduleId: string }> {
-  await delay(150);
-  const courses = loadCoursesFromStorage();
-
-  const updatedCourses = courses.map((c) =>
-    c.id === courseId
-      ? { ...c, modules: (c.modules || []).filter((m: any) => m.id !== moduleId) }
-      : c
-  );
-
-  persistCourses(updatedCourses);
+  const courses = await fetchCourses();
+  const target = courses.find((c) => c.id === courseId);
+  await updateCourse(courseId, {
+    modules: (target?.modules || []).filter((m: any) => m.id !== moduleId),
+  });
   return { moduleId };
 }
 
 export async function addLesson(courseId: string, moduleId: string, lessonDraft: any): Promise<any> {
-  await delay(150);
-  const courses = loadCoursesFromStorage();
+  const courses = await fetchCourses();
+  const target = courses.find((c) => c.id === courseId);
   const newLesson = {
-    id: uid("les"),
-    duration: "10 min",
-    type: "reading",
+    id: uid('les'),
+    duration: '10 min',
+    type: 'reading',
     summary: lessonDraft.summary || `Lesson on ${lessonDraft.title}`,
     sections: [
       {
-        heading: "Core Concepts",
-        body: "Practical guidelines and step-by-step concepts.",
+        heading: 'Core Concepts',
+        body: 'Practical guidelines and step-by-step concepts.',
       },
     ],
     keyTakeaways: [`Understand and apply ${lessonDraft.title}.`],
     ...lessonDraft,
   };
 
-  const updatedCourses = courses.map((c) =>
-    c.id === courseId
-      ? {
-          ...c,
-          modules: (c.modules || []).map((m: any) =>
-            m.id === moduleId
-              ? {
-                  ...m,
-                  lessons: [...(m.lessons || []), newLesson],
-                  subtopics: [...(m.subtopics || []), newLesson],
-                }
-              : m
-          ),
-        }
-      : c
-  );
-
-  persistCourses(updatedCourses);
+  await updateCourse(courseId, {
+    modules: (target?.modules || []).map((m: any) =>
+      m.id === moduleId
+        ? {
+            ...m,
+            lessons: [...(m.lessons || []), newLesson],
+            subtopics: [...(m.subtopics || []), newLesson],
+          }
+        : m
+    ),
+  });
   return newLesson;
 }
 
-export async function deleteLesson(courseId: string, moduleId: string, lessonId: string): Promise<{ lessonId: string }> {
-  await delay(150);
-  const courses = loadCoursesFromStorage();
-
-  const updatedCourses = courses.map((c) =>
-    c.id === courseId
-      ? {
-          ...c,
-          modules: (c.modules || []).map((m: any) =>
-            m.id === moduleId
-              ? {
-                  ...m,
-                  lessons: (m.lessons || []).filter((l: any) => l.id !== lessonId),
-                  subtopics: (m.subtopics || []).filter((s: any) => s.id !== lessonId),
-                }
-              : m
-          ),
-        }
-      : c
-  );
-
-  persistCourses(updatedCourses);
+export async function deleteLesson(
+  courseId: string,
+  moduleId: string,
+  lessonId: string
+): Promise<{ lessonId: string }> {
+  const courses = await fetchCourses();
+  const target = courses.find((c) => c.id === courseId);
+  await updateCourse(courseId, {
+    modules: (target?.modules || []).map((m: any) =>
+      m.id === moduleId
+        ? {
+            ...m,
+            lessons: (m.lessons || []).filter((l: any) => l.id !== lessonId),
+            subtopics: (m.subtopics || []).filter((s: any) => s.id !== lessonId),
+          }
+        : m
+    ),
+  });
   return { lessonId };
 }

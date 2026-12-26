@@ -1,36 +1,36 @@
-import { mockTasks } from "../data/mockTasks";
-import { uid, delay } from "../utils";
-
-let _tasks = [...mockTasks];
+import { adminApiRequest } from './apiClient';
+import { uid } from '../utils';
 
 export async function getTasks() {
-  await delay();
-  return [..._tasks];
+  try {
+    const res = await adminApiRequest<{ data: any[] }>('/api/admin/tasks');
+    return res.data || [];
+  } catch (err) {
+    console.warn('getTasks warning:', err);
+    return [];
+  }
 }
 
 export async function addTask(taskDraft: any) {
-  await delay();
-  const newTask = {
-    id: uid("tsk"),
-    points: 10,
-    difficulty: "Easy",
-    active: true,
-    date: new Date().toISOString().slice(0, 10),
-    ...taskDraft,
-  };
-  _tasks = [newTask, ..._tasks];
-  return newTask;
+  const res = await adminApiRequest<{ data: any }>('/api/admin/tasks', {
+    method: 'POST',
+    body: JSON.stringify({ id: taskDraft.id || uid('tsk'), ...taskDraft }),
+  });
+  return res.data;
 }
 
 export async function updateTask(id: string, patch: any) {
-  await delay();
-  _tasks = _tasks.map((t) => (t.id === id ? { ...t, ...patch } : t));
-  return _tasks.find((t) => t.id === id);
+  const res = await adminApiRequest<{ data: any }>('/api/admin/tasks', {
+    method: 'PUT',
+    body: JSON.stringify({ id, ...patch }),
+  });
+  return res.data;
 }
 
 export async function deleteTask(id: string) {
-  await delay();
-  _tasks = _tasks.filter((t) => t.id !== id);
+  await adminApiRequest(`/api/admin/tasks?id=${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
   return { id };
 }
 

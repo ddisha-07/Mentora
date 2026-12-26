@@ -7,94 +7,159 @@ service cloud.firestore {
     function isAuthenticated() {
       return request.auth != null;
     }
-    
+
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // Public / Read-only Educational Content
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.admin == true ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+
+    // Public / Read-only Educational & Marketing Content
     match /courses/{courseId} {
       allow read: if true;
-      allow write: if isAuthenticated() && request.auth.token.admin == true;
+      allow write: if isAdmin();
     }
 
     match /modules/{moduleId} {
       allow read: if true;
-      allow write: if isAuthenticated() && request.auth.token.admin == true;
+      allow write: if isAdmin();
     }
 
     match /lessons/{lessonId} {
       allow read: if true;
-      allow write: if isAuthenticated() && request.auth.token.admin == true;
+      allow write: if isAdmin();
     }
 
     match /skills/{skillId} {
       allow read: if true;
-      allow write: if isAuthenticated() && request.auth.token.admin == true;
+      allow write: if isAdmin();
     }
 
     match /blogs/{blogId} {
       allow read: if true;
-      allow write: if isAuthenticated() && request.auth.token.admin == true;
+      allow write: if isAdmin();
     }
 
-    match /communities/{communityId} {
+    match /mentors/{mentorId} {
       allow read: if true;
-      allow write: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /faqs/{faqId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /schedule_events/{eventId} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
     match /achievements/{achievementId} {
       allow read: if true;
-      allow write: if isAuthenticated() && request.auth.token.admin == true;
+      allow write: if isAdmin();
+    }
+
+    match /communities/{communityId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /community_posts/{postId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
     match /leaderboard/{entryId} {
       allow read: if true;
-      allow write: if isAuthenticated();
+      allow write: if isAdmin();
     }
 
     match /quizzes/{quizId} {
       allow read: if isAuthenticated();
-      allow write: if isAuthenticated() && request.auth.token.admin == true;
+      allow write: if isAdmin();
+    }
+
+    match /contact_messages/{msgId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /admin_settings/{docId} {
+      allow read, write: if isAdmin();
     }
 
     // User Profile and Private User Data
     match /users/{userId} {
-      allow read: if isAuthenticated();
-      allow write: if isOwner(userId);
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && (!('role' in request.resource.data) || request.resource.data.role == 'learner');
+      allow update: if isOwner(userId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'totalPoints', 'activitiesCount']);
+      allow delete: if isOwner(userId) || isAdmin();
 
       match /{subcollection=**} {
         allow read, write: if isOwner(userId);
       }
     }
 
-    // User Progress, Skills, and Activity
+    // User Progress, Skills, Sessions & Activity
     match /user_courses/{id} {
-      allow read, write: if isAuthenticated();
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
     }
 
     match /user_skills/{id} {
-      allow read, write: if isAuthenticated();
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
     }
 
     match /lesson_progress/{id} {
-      allow read, write: if isAuthenticated();
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
     }
 
     match /user_streaks/{id} {
-      allow read, write: if isAuthenticated();
+      allow read: if isAuthenticated() && (id == request.auth.uid || resource.data.userId == request.auth.uid);
+      allow write: if isAdmin();
     }
 
     match /daily_tasks/{id} {
-      allow read, write: if isAuthenticated();
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
     }
 
     match /xps/{id} {
-      allow read, write: if isAuthenticated();
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow write: if isAdmin();
     }
 
     match /quiz_attempts/{id} {
-      allow read, write: if isAuthenticated();
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    match /mentorship_sessions/{sessionId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    match /kai_conversations/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    match /skill_gap_reports/{reportId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
     }
 
     // Default Fallback

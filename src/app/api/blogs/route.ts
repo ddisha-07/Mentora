@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb, FieldValue } from '@/utils/firebase/admin';
-
+import { getOrSeedCollection, verifyAdminRequest } from '@/lib/firestore/backendHelpers';
 import { mockBlogs, BlogArticle } from "@/lib/admin/data/mockBlogs";
 
 export async function GET(request: NextRequest) {
@@ -10,20 +10,7 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get("search")?.toLowerCase();
     const status = searchParams.get("status");
 
-    let results: any[] = [];
-
-    try {
-      const blogsSnap = await adminDb.collection('blogs').orderBy('num', 'asc').get();
-      if (!blogsSnap.empty) {
-        results = blogsSnap.docs.map((doc: any) => ({ id: doc.id, ...doc.data() }));
-      }
-    } catch (dbErr) {
-      console.warn("Database query failed in /api/blogs GET, using fallback:", dbErr);
-    }
-
-    if (!results || results.length === 0) {
-      results = [...mockBlogs];
-    }
+    const results: any[] = await getOrSeedCollection<any>('blogs', mockBlogs);
 
     // Format createdAt / updatedAt strings if needed
     let formatted: BlogArticle[] = results.map((r) => {
@@ -99,6 +86,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const adminCheck = await verifyAdminRequest(request);
+  if (!adminCheck.ok) return adminCheck.response;
+
   try {
     const body = await request.json();
 
@@ -176,6 +166,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
+  const adminCheck = await verifyAdminRequest(request);
+  if (!adminCheck.ok) return adminCheck.response;
+
   try {
     const body = await request.json();
     const { id, ...patch } = body;
@@ -198,8 +191,9 @@ export async function PUT(request: NextRequest) {
     if (patch.imageUrl !== undefined) updateData.imageUrl = patch.imageUrl;
     if (patch.status !== undefined) updateData.status = patch.status;
     if (patch.readTime !== undefined) updateData.readTime = patch.readTime;
+    if (patch.author !== undefined) updateData.author = patch.author;
 
-    await adminDb.collection('blogs').doc(id).update(updateData);
+    await adminDb.collection('blogs').doc(id).set(updateData, { merge: true });
 
     return NextResponse.json({ success: true, message: "Blog updated in database" });
   } catch (error: any) {
@@ -208,6 +202,9 @@ export async function PUT(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  const adminCheck = await verifyAdminRequest(request);
+  if (!adminCheck.ok) return adminCheck.response;
+
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");

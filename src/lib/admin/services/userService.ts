@@ -1,47 +1,40 @@
-import { mockUsers } from "../data/mockUsers";
-import { uid, delay } from "../utils";
-
-let _users = [...mockUsers];
+import { adminApiRequest } from './apiClient';
+import { uid } from '../utils';
 
 export async function getUsers() {
-  await delay();
-  return [..._users];
+  try {
+    const res = await adminApiRequest<{ data: any[] }>('/api/admin/users');
+    return res.data || [];
+  } catch (err) {
+    console.warn('getUsers warning:', err);
+    return [];
+  }
 }
 
 export async function getUserById(id: string) {
-  await delay(150);
-  return _users.find((u) => u.id === id) || null;
+  const users = await getUsers();
+  return users.find((u: any) => u.id === id) || null;
 }
 
 export async function addUser(userDraft: any) {
-  await delay();
-  const newUser = {
-    id: uid("usr"),
-    status: "Active",
-    plan: "Free",
-    points: 0,
-    coursesEnrolled: 0,
-    joinedAt: new Date().toISOString().slice(0, 10),
-    avatarColor: randomColor(),
-    ...userDraft,
-  };
-  _users = [newUser, ..._users];
-  return newUser;
+  const res = await adminApiRequest<{ data: any }>('/api/admin/users', {
+    method: 'POST',
+    body: JSON.stringify({ id: userDraft.id || uid('usr'), ...userDraft }),
+  });
+  return res.data;
 }
 
 export async function updateUser(id: string, patch: any) {
-  await delay();
-  _users = _users.map((u) => (u.id === id ? { ...u, ...patch } : u));
-  return _users.find((u) => u.id === id);
+  const res = await adminApiRequest<{ data: any }>('/api/admin/users', {
+    method: 'PUT',
+    body: JSON.stringify({ id, ...patch }),
+  });
+  return res.data;
 }
 
 export async function deleteUser(id: string) {
-  await delay();
-  _users = _users.filter((u) => u.id !== id);
+  await adminApiRequest(`/api/admin/users?id=${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
   return { id };
-}
-
-function randomColor() {
-  const palette = ["#ff7a1a", "#5c8bff", "#34d399", "#c084fc", "#f87171", "#ffb74d", "#38bdf8"];
-  return palette[Math.floor(Math.random() * palette.length)];
 }

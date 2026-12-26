@@ -194,10 +194,10 @@ html.bright h4.text-white {
   color: #000000 !important;
 }
 
-/* Buttons and Pills on Vibrant Backgrounds MUST ALWAYS RETAIN CRISP WHITE TEXT */
-html.bright [class*="bg-orange-500"]:not([class*="bg-clip-text"]):not([class*="text-transparent"]),
-html.bright [class*="bg-orange-600"]:not([class*="bg-clip-text"]):not([class*="text-transparent"]),
-html.bright [class*="bg-[#EA580C]"]:not([class*="bg-clip-text"]):not([class*="text-transparent"]),
+/* Buttons and Pills on Vibrant Solid Backgrounds MUST ALWAYS RETAIN CRISP WHITE TEXT */
+html.bright [class*="bg-orange-500"]:not([class*="bg-orange-500/"]):not([class*="bg-clip-text"]):not([class*="text-transparent"]),
+html.bright [class*="bg-orange-600"]:not([class*="bg-orange-600/"]):not([class*="bg-clip-text"]):not([class*="text-transparent"]),
+html.bright [class*="bg-[#EA580C]"]:not([class*="bg-[#EA580C]/"]):not([class*="bg-clip-text"]):not([class*="text-transparent"]),
 html.bright [class*="from-orange-500"]:not([class*="bg-clip-text"]):not([class*="text-transparent"]),
 html.bright [class*="from-orange-600"]:not([class*="bg-clip-text"]):not([class*="text-transparent"]),
 html.bright [class*="from-amber-400"]:not([class*="bg-clip-text"]):not([class*="text-transparent"]),

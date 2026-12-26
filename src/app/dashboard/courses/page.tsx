@@ -89,20 +89,20 @@ const fannedCourses: FannedCourse[] = [
       verified: true,
     },
     level: 4,
-    progressPercent: 72,
+    progressPercent: 0,
     quizzesCount: 8,
     totalModules: 14,
     duration: '8.5 hrs',
     xpPoints: 2450,
     cardColor: 'from-[#321c10] via-[#22140b] to-[#140c06]',
     accentGradient: 'from-orange-500 via-amber-500 to-yellow-500',
-    tag: 'Active Track',
+    tag: 'Recommended',
     artworkIcon: 'bot',
     description: 'Master high-availability distributed systems, multi-region cloud resilience, and level-gated enterprise microservices.',
     modules: [
-      { id: 'm1', title: 'Core Cloud Resilience & Multi-Region VPCs', duration: '45m', isQuiz: false, completed: true },
-      { id: 'm2', title: 'Scalable API Gateways & Edge Routing', duration: '55m', isQuiz: false, completed: true },
-      { id: 'm3', title: 'Check: Cloud Architecture Diagnostic', duration: '20m', isQuiz: true, completed: true },
+      { id: 'm1', title: 'Core Cloud Resilience & Multi-Region VPCs', duration: '45m', isQuiz: false, completed: false },
+      { id: 'm2', title: 'Scalable API Gateways & Edge Routing', duration: '55m', isQuiz: false, completed: false },
+      { id: 'm3', title: 'Check: Cloud Architecture Diagnostic', duration: '20m', isQuiz: true, completed: false },
       { id: 'm4', title: 'Distributed Event-Driven Queues with Kafka', duration: '1h 10m', isQuiz: false, completed: false },
       { id: 'm5', title: 'Final Gate: Byzantine Fault Recovery Audit', duration: '35m', isQuiz: true, completed: false },
     ],
@@ -118,19 +118,19 @@ const fannedCourses: FannedCourse[] = [
       verified: true,
     },
     level: 7,
-    progressPercent: 58,
+    progressPercent: 0,
     quizzesCount: 6,
     totalModules: 12,
     duration: '6.0 hrs',
     xpPoints: 1850,
     cardColor: 'from-[#1a2336] via-[#121927] to-[#0c101a]',
     accentGradient: 'from-blue-500 via-indigo-500 to-cyan-400',
-    tag: 'Trending',
+    tag: 'Recommended',
     artworkIcon: 'code',
     description: 'Master template literal combinators, recursive type gymnastics, and compiler-level invariant typing.',
     modules: [
-      { id: 't1', title: 'Generics, Constraints & Invariant Typing', duration: '40m', isQuiz: false, completed: true },
-      { id: 't2', title: 'Conditional Types & Infer Keyword', duration: '50m', isQuiz: false, completed: true },
+      { id: 't1', title: 'Generics, Constraints & Invariant Typing', duration: '40m', isQuiz: false, completed: false },
+      { id: 't2', title: 'Conditional Types & Infer Keyword', duration: '50m', isQuiz: false, completed: false },
       { id: 't3', title: 'Template Literal Type Systems', duration: '1h 05m', isQuiz: false, completed: false },
       { id: 't4', title: 'Compiler-Level Validation Benchmark', duration: '30m', isQuiz: true, completed: false },
     ],
@@ -146,18 +146,18 @@ const fannedCourses: FannedCourse[] = [
       verified: true,
     },
     level: 5,
-    progressPercent: 45,
+    progressPercent: 0,
     quizzesCount: 5,
     totalModules: 10,
     duration: '5.5 hrs',
     xpPoints: 1620,
     cardColor: 'from-[#102b20] via-[#0c1e16] to-[#07130e]',
     accentGradient: 'from-emerald-500 via-teal-500 to-green-400',
-    tag: 'Staff Pick',
+    tag: 'Recommended',
     artworkIcon: 'database',
     description: 'Deep dive on EXPLAIN ANALYZE, composite B-tree indexing, connection pooling, and MVCC bloat prevention.',
     modules: [
-      { id: 'p1', title: 'Execution Plans & Index Selection Internals', duration: '50m', isQuiz: false, completed: true },
+      { id: 'p1', title: 'Execution Plans & Index Selection Internals', duration: '50m', isQuiz: false, completed: false },
       { id: 'p2', title: 'Partitioning & PgBouncer Pool Setup', duration: '1h 15m', isQuiz: false, completed: false },
       { id: 'p3', title: 'Benchmark: High-Volume Query Optimization', duration: '35m', isQuiz: true, completed: false },
     ],
@@ -173,18 +173,18 @@ const fannedCourses: FannedCourse[] = [
       verified: true,
     },
     level: 6,
-    progressPercent: 30,
+    progressPercent: 0,
     quizzesCount: 4,
     totalModules: 8,
     duration: '4.0 hrs',
     xpPoints: 1400,
     cardColor: 'from-[#302416] via-[#21180e] to-[#140e08]',
     accentGradient: 'from-amber-600 via-orange-600 to-yellow-500',
-    tag: 'Essential',
+    tag: 'Recommended',
     artworkIcon: 'server',
     description: 'Container lifecycle, rolling updates, pod autoscaling, ingress controllers, and secrets rotation.',
     modules: [
-      { id: 'k1', title: 'Multi-stage Docker Builds & Minimal Images', duration: '40m', isQuiz: false, completed: true },
+      { id: 'k1', title: 'Multi-stage Docker Builds & Minimal Images', duration: '40m', isQuiz: false, completed: false },
       { id: 'k2', title: 'Pods, ReplicaSets & Deployments', duration: '1h 00m', isQuiz: false, completed: false },
       { id: 'k3', title: 'Production Cluster Resilience Quiz', duration: '30m', isQuiz: true, completed: false },
     ],
@@ -203,57 +203,6 @@ interface HistoryItem {
   date: string;
   badgeColor: string;
 }
-
-const historyItems: HistoryItem[] = [
-  {
-    id: 'h1',
-    eventType: 'evaluation',
-    eventLabel: 'Evaluation Passed',
-    courseTitle: 'Cloud Systems Architecture',
-    instructorAvatar: 'LC',
-    instructorName: 'Lynn Chang',
-    lessonsOrCount: 'Gate 4',
-    scoreOrXp: '94% • +150 XP',
-    date: '21/08',
-    badgeColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
-  },
-  {
-    id: 'h2',
-    eventType: 'module',
-    eventLabel: 'Module Completed',
-    courseTitle: 'Template Literal Type Systems',
-    instructorAvatar: 'AP',
-    instructorName: 'Andrew Paul',
-    lessonsOrCount: '7 lessons',
-    scoreOrXp: '11,3 XP',
-    date: '12/07',
-    badgeColor: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
-  },
-  {
-    id: 'h3',
-    eventType: 'milestone',
-    eventLabel: 'Skill Passport Gate',
-    instructorAvatar: 'SL',
-    instructorName: 'Sarah Lin',
-    courseTitle: 'PostgreSQL Distributed Shards',
-    lessonsOrCount: '1 cert',
-    scoreOrXp: '2,56 ETH (XP)',
-    date: '04/01',
-    badgeColor: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
-  },
-  {
-    id: 'h4',
-    eventType: 'quiz',
-    eventLabel: 'Diagnostic Quiz',
-    instructorAvatar: 'MV',
-    instructorName: 'Marcus Vance',
-    courseTitle: 'Kubernetes Pod Topology',
-    lessonsOrCount: '3 quizzes',
-    scoreOrXp: '6,51 XP',
-    date: '24/02',
-    badgeColor: 'text-purple-400 bg-purple-500/10 border-purple-500/20',
-  },
-];
 
 const CARD_PALETTES = [
   {
@@ -327,7 +276,7 @@ function mapAdminCourseToFanned(adminCourse: any, index: number): FannedCourse {
   const rawModules = Array.isArray(adminCourse.modules) && adminCourse.modules.length > 0
     ? adminCourse.modules
     : [
-        { id: `${adminCourse.id}-m1`, title: 'Core Foundations & Setup', duration: '45m', isQuiz: false, completed: true },
+        { id: `${adminCourse.id}-m1`, title: 'Core Foundations & Setup', duration: '45m', isQuiz: false, completed: false },
         { id: `${adminCourse.id}-m2`, title: 'Architecture & Implementation', duration: '1h 00m', isQuiz: false, completed: false },
         { id: `${adminCourse.id}-m3`, title: 'Diagnostic Milestone Check', duration: '25m', isQuiz: true, completed: false },
         { id: `${adminCourse.id}-m4`, title: 'Production Best Practices', duration: '50m', isQuiz: false, completed: false },
@@ -339,7 +288,7 @@ function mapAdminCourseToFanned(adminCourse: any, index: number): FannedCourse {
     title: m.title || `Module ${mIdx + 1}: Key Principles`,
     duration: m.duration || m.readTime || (m.video?.duration) || `${35 + (mIdx * 10) % 35}m`,
     isQuiz: Boolean(m.isQuiz || (Array.isArray(m.flashcards) && m.flashcards.length > 0) || mIdx % 3 === 2),
-    completed: Boolean(m.completed || mIdx === 0),
+    completed: false,
   }));
 
   const instructorName = typeof adminCourse.instructor === 'object' && adminCourse.instructor?.name
@@ -378,16 +327,14 @@ function mapAdminCourseToFanned(adminCourse: any, index: number): FannedCourse {
       verified: true,
     },
     level: parseLevelNumber(adminCourse.level),
-    progressPercent: adminCourse.progressPercent !== undefined
-      ? Number(adminCourse.progressPercent)
-      : (adminCourse.enrolled ? Math.min(80, (adminCourse.enrolled % 50) + 25) : 35),
+    progressPercent: 0,
     quizzesCount,
     totalModules: totalMods,
     duration: durationStr,
     xpPoints,
     cardColor: palette.cardColor,
     accentGradient: palette.accentGradient,
-    tag: adminCourse.category ? adminCourse.category : 'Published',
+    tag: adminCourse.category ? adminCourse.category : 'Recommended',
     artworkIcon: getCourseArtworkIcon(adminCourse.category, adminCourse.title),
     description: adminCourse.description || 'Master real-world skills, high-scale patterns, and verified milestone gates with Mentora.',
     modules,
@@ -400,7 +347,12 @@ export default function CoursesPage() {
   const [selectedCourseIndex, setSelectedCourseIndex] = useState<number>(0);
   const [hoveredCourseIndex, setHoveredCourseIndex] = useState<number | null>(null);
   const [viewMode, setViewMode] = useState<'recommended' | 'saved'>('recommended');
-  const [savedCourseIds, setSavedCourseIds] = useState<string[]>(['postgres-opt', 'cloud-architect']);
+  const [savedCourseIds, setSavedCourseIds] = useState<string[]>([]);
+  const [enrolledCourseIds, setEnrolledCourseIds] = useState<string[]>([]);
+  const [courseProgressById, setCourseProgressById] = useState<
+    Record<string, { progress: number; completedModuleIds: string[]; status: string }>
+  >({});
+  const [historyItems, setHistoryItems] = useState<HistoryItem[]>([]);
   const [historyFilter, setHistoryFilter] = useState<'all' | 'eval' | 'milestone'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [syllabusModalOpen, setSyllabusModalOpen] = useState(false);
@@ -410,13 +362,56 @@ export default function CoursesPage() {
   useEffect(() => {
     let isMounted = true;
 
+    async function loadUserProgressAndHistory() {
+      try {
+        const [statsRes, profileRes] = await Promise.all([
+          fetch('/api/dashboard/stats', { cache: 'no-store' }),
+          fetch('/api/profile', { cache: 'no-store' }),
+        ]);
+
+        if (profileRes.ok && isMounted) {
+          const profileData = await profileRes.json();
+          if (Array.isArray(profileData?.profile?.savedCourseIds)) {
+            setSavedCourseIds(profileData.profile.savedCourseIds);
+          }
+        }
+
+        if (!statsRes.ok || !isMounted) return;
+        const data = await statsRes.json();
+        const stats = data?.stats;
+        if (!stats || !isMounted) return;
+
+        if (Array.isArray(stats.enrolledCourseIds)) {
+          setEnrolledCourseIds(stats.enrolledCourseIds);
+        }
+        if (stats.courseProgressById && typeof stats.courseProgressById === 'object') {
+          setCourseProgressById(stats.courseProgressById);
+        }
+        if (Array.isArray(stats.history)) {
+          setHistoryItems(stats.history);
+        }
+      } catch {
+        // Keep 0% / empty defaults when offline or unauthenticated
+      }
+    }
+
     async function loadPublishedCourses() {
       try {
-        const stored = await courseService.getCourses();
-        if (!isMounted) return;
+        let published: any[] = [];
+        const apiRes = await fetch('/api/courses', { cache: 'no-store' }).catch(() => null);
+        if (apiRes && apiRes.ok) {
+          const json = await apiRes.json().catch(() => ({}));
+          if (Array.isArray(json?.data)) {
+            published = json.data;
+          }
+        }
 
-        const published = (stored || []).filter((c: any) => c.status === 'Published');
-        if (published.length === 0) return;
+        if (published.length === 0) {
+          const stored = await courseService.getCourses();
+          published = (stored || []).filter((c: any) => c.status === 'Published');
+        }
+
+        if (!isMounted || published.length === 0) return;
 
         const mapped = published.map((c: any, idx: number) =>
           mapAdminCourseToFanned(c, idx)
@@ -436,6 +431,7 @@ export default function CoursesPage() {
       }
     }
 
+    loadUserProgressAndHistory();
     loadPublishedCourses();
 
     const handleStorage = (e: StorageEvent) => {
@@ -458,9 +454,93 @@ export default function CoursesPage() {
     };
   }, []);
 
+  const hydratedCourses = React.useMemo(() => {
+    return allCourses.map((course) => {
+      const userProg = courseProgressById[course.id];
+      if (!userProg) return course;
+      const completedSet = new Set(userProg.completedModuleIds || []);
+      return {
+        ...course,
+        progressPercent: userProg.progress,
+        modules: course.modules.map((m) => ({
+          ...m,
+          completed: completedSet.has(m.id),
+        })),
+      };
+    });
+  }, [allCourses, courseProgressById]);
+
+  const toggleSavedCourse = async (course: FannedCourse) => {
+    const isSaved = savedCourseIds.includes(course.id);
+    const nextIds = isSaved
+      ? savedCourseIds.filter((id) => id !== course.id)
+      : [...savedCourseIds, course.id];
+    setSavedCourseIds(nextIds);
+    setToastMessage(
+      isSaved
+        ? `Removed "${course.title}" from saved courses`
+        : `Saved "${course.title}" to bookmarks!`
+    );
+
+    try {
+      await fetch('/api/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ savedCourseIds: nextIds }),
+      });
+    } catch {
+      // Ignore unauthenticated/offline bookmark save error
+    }
+  };
+
+  const handleEnrollCourse = async (course: FannedCourse) => {
+    const alreadyEnrolled = enrolledCourseIds.includes(course.id);
+    if (!alreadyEnrolled) {
+      setEnrolledCourseIds((prev) => [...prev, course.id]);
+      setCourseProgressById((prev) => ({
+        ...prev,
+        [course.id]: prev[course.id] || { progress: 0, completedModuleIds: [], status: 'in_progress' },
+      }));
+      const now = new Date();
+      const shortDate = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}`;
+      setHistoryItems((prev) => [
+        {
+          id: `enroll_${course.id}_${Date.now()}`,
+          eventType: 'enroll',
+          eventLabel: 'Course Enrolled',
+          courseTitle: course.title,
+          instructorAvatar: course.instructor.avatar,
+          instructorName: course.instructor.name,
+          lessonsOrCount: `0/${course.totalModules} done`,
+          scoreOrXp: '0%',
+          date: shortDate,
+          badgeColor: 'text-orange-400 bg-orange-500/10 border-orange-500/20',
+        },
+        ...prev,
+      ]);
+
+      try {
+        await fetch('/api/dashboard/stats', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            courseId: course.id,
+            enrolled: true,
+            courseTitle: course.title,
+            courseCategory: course.subtitle,
+            courseDescription: course.description,
+          }),
+        });
+      } catch {
+        // Ignore network errors; optimistic UI remains
+      }
+    }
+    setToastMessage(`Enrolled in "${course.title}"! Ready to start Module 1.`);
+  };
+
   const baseCourses = viewMode === 'saved'
-    ? allCourses.filter((c) => savedCourseIds.includes(c.id))
-    : allCourses;
+    ? hydratedCourses.filter((c) => savedCourseIds.includes(c.id))
+    : hydratedCourses;
 
   const displayedCourses = searchQuery.trim()
     ? baseCourses.filter((c) =>
@@ -475,7 +555,7 @@ export default function CoursesPage() {
     ? selectedCourseIndex
     : 0;
 
-  const activeCourse = displayedCourses[safeActiveIndex] || allCourses[0] || fannedCourses[0];
+  const activeCourse = displayedCourses[safeActiveIndex] || hydratedCourses[0] || fannedCourses[0];
 
   const bgPage = isBright ? '#FAF4EE' : '#120D09';
   const cardBg = isBright ? '#FFFFFF' : '#1A130D';
@@ -785,13 +865,7 @@ export default function CoursesPage() {
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  if (isCardSaved) {
-                                    setSavedCourseIds((prev) => prev.filter((id) => id !== course.id));
-                                    setToastMessage(`Removed "${course.title}" from saved courses`);
-                                  } else {
-                                    setSavedCourseIds((prev) => [...prev, course.id]);
-                                    setToastMessage(`Saved "${course.title}" to bookmarks!`);
-                                  }
+                                  toggleSavedCourse(course);
                                 }}
                                 className={`w-7 h-7 rounded-full border flex items-center justify-center text-xs transition-all cursor-pointer ${
                                   isCardSaved
@@ -872,46 +946,59 @@ export default function CoursesPage() {
                         </tr>
                       </thead>
                       <tbody className="text-xs divide-y" style={{ borderColor: 'rgba(255,107,53,0.06)' }}>
-                        {filteredHistory.map((item) => (
-                          <tr
-                            key={item.id}
-                            className="transition-colors hover:bg-orange-500/5 group"
-                          >
-                            {/* Event Type */}
-                            <td className="py-3.5 px-5 font-semibold" style={{ color: textPrimary }}>
-                              <span className={`text-[10px] font-mono px-2.5 py-0.5 rounded-full border font-bold ${item.badgeColor}`}>
-                                {item.eventLabel}
-                              </span>
-                            </td>
-
-                            {/* Course & Instructor */}
-                            <td className="py-3.5 px-5">
-                              <div className="flex items-center gap-2.5">
-                                <div className="w-6 h-6 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-[10px] font-bold text-white flex items-center justify-center shrink-0">
-                                  {item.instructorAvatar}
-                                </div>
-                                <span className="font-semibold truncate max-w-[180px]" style={{ color: textPrimary }}>
-                                  {item.courseTitle}
-                                </span>
-                              </div>
-                            </td>
-
-                            {/* Count */}
-                            <td className="py-3.5 px-5 font-mono text-[11px]" style={{ color: textMuted }}>
-                              {item.lessonsOrCount}
-                            </td>
-
-                            {/* Value / Points */}
-                            <td className="py-3.5 px-5 text-right font-mono font-bold text-orange-500 text-xs">
-                              {item.scoreOrXp}
-                            </td>
-
-                            {/* Date */}
-                            <td className="py-3.5 px-5 text-right font-mono text-[11px]" style={{ color: textMuted }}>
-                              {item.date}
+                        {filteredHistory.length === 0 ? (
+                          <tr>
+                            <td colSpan={5} className="py-10 px-6 text-center">
+                              <p className="text-sm font-bold" style={{ color: textPrimary }}>
+                                No learning activity yet
+                              </p>
+                              <p className="text-xs mt-1" style={{ color: textMuted }}>
+                                Enroll in a recommended course or complete a module or quiz to start recording your history.
+                              </p>
                             </td>
                           </tr>
-                        ))}
+                        ) : (
+                          filteredHistory.map((item) => (
+                            <tr
+                              key={item.id}
+                              className="transition-colors hover:bg-orange-500/5 group"
+                            >
+                              {/* Event Type */}
+                              <td className="py-3.5 px-5 font-semibold" style={{ color: textPrimary }}>
+                                <span className={`text-[10px] font-mono px-2.5 py-0.5 rounded-full border font-bold ${item.badgeColor}`}>
+                                  {item.eventLabel}
+                                </span>
+                              </td>
+
+                              {/* Course & Instructor */}
+                              <td className="py-3.5 px-5">
+                                <div className="flex items-center gap-2.5">
+                                  <div className="w-6 h-6 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-[10px] font-bold text-white flex items-center justify-center shrink-0">
+                                    {item.instructorAvatar}
+                                  </div>
+                                  <span className="font-semibold truncate max-w-[180px]" style={{ color: textPrimary }}>
+                                    {item.courseTitle}
+                                  </span>
+                                </div>
+                              </td>
+
+                              {/* Count */}
+                              <td className="py-3.5 px-5 font-mono text-[11px]" style={{ color: textMuted }}>
+                                {item.lessonsOrCount}
+                              </td>
+
+                              {/* Value / Points */}
+                              <td className="py-3.5 px-5 text-right font-mono font-bold text-orange-500 text-xs">
+                                {item.scoreOrXp}
+                              </td>
+
+                              {/* Date */}
+                              <td className="py-3.5 px-5 text-right font-mono text-[11px]" style={{ color: textMuted }}>
+                                {item.date}
+                              </td>
+                            </tr>
+                          ))
+                        )}
                       </tbody>
                     </table>
                   </div>
@@ -963,16 +1050,7 @@ export default function CoursesPage() {
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => {
-                        const isSaved = savedCourseIds.includes(activeCourse.id);
-                        if (isSaved) {
-                          setSavedCourseIds((prev) => prev.filter((id) => id !== activeCourse.id));
-                          setToastMessage(`Removed "${activeCourse.title}" from saved courses`);
-                        } else {
-                          setSavedCourseIds((prev) => [...prev, activeCourse.id]);
-                          setToastMessage(`Saved "${activeCourse.title}" to bookmarks!`);
-                        }
-                      }}
+                      onClick={() => toggleSavedCourse(activeCourse)}
                       className={`w-9 h-9 rounded-full border flex items-center justify-center text-sm transition-all hover:scale-105 active:scale-95 ${
                         savedCourseIds.includes(activeCourse.id)
                           ? 'bg-orange-500 text-white border-orange-400 shadow-md'
@@ -988,7 +1066,11 @@ export default function CoursesPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setToastMessage('Share link copied to clipboard!')}
+                      onClick={() => {
+                        const url = typeof window !== 'undefined' ? window.location.href : '';
+                        if (url) navigator.clipboard?.writeText(url);
+                        setToastMessage(`Share link for "${activeCourse.title}" copied to clipboard!`);
+                      }}
                       className="w-9 h-9 rounded-full bg-black/30 border border-white/10 flex items-center justify-center text-sm transition-all hover:scale-105 active:scale-95"
                       style={{ color: textPrimary }}
                     >
@@ -1059,22 +1141,19 @@ export default function CoursesPage() {
                     >
                       <span>{activeCourse.xpPoints} XP</span>
                       <span>•</span>
-                      <span>Continue Course →</span>
+                      <span>
+                        {activeCourse.progressPercent > 0
+                          ? 'Continue Course →'
+                          : enrolledCourseIds.includes(activeCourse.id)
+                          ? 'Open Modules →'
+                          : 'Start Course →'}
+                      </span>
                     </button>
 
                     {/* Bookmark Pill */}
                     <button
                       type="button"
-                      onClick={() => {
-                        const isSaved = savedCourseIds.includes(activeCourse.id);
-                        if (isSaved) {
-                          setSavedCourseIds((prev) => prev.filter((id) => id !== activeCourse.id));
-                          setToastMessage(`Removed "${activeCourse.title}" from saved courses`);
-                        } else {
-                          setSavedCourseIds((prev) => [...prev, activeCourse.id]);
-                          setToastMessage(`Saved "${activeCourse.title}" to bookmarks!`);
-                        }
-                      }}
+                      onClick={() => toggleSavedCourse(activeCourse)}
                       className="w-11 h-11 rounded-full flex items-center justify-center text-sm transition-all shadow-md active:scale-95 shrink-0"
                       style={{
                         background: savedCourseIds.includes(activeCourse.id)
@@ -1189,13 +1268,15 @@ export default function CoursesPage() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  alert(`Launching Module: ${activeCourse.modules[0].title}!`);
+                onClick={async () => {
+                  await handleEnrollCourse(activeCourse);
                   setSyllabusModalOpen(false);
                 }}
                 className="px-6 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-[#FF6B35] to-[#E85D2C] text-white shadow-md hover:brightness-110"
               >
-                Resume Active Drill →
+                {activeCourse.progressPercent > 0
+                  ? 'Resume Active Drill →'
+                  : 'Enroll & Start Module 1 →'}
               </button>
             </div>
           </div>
@@ -1223,32 +1304,40 @@ export default function CoursesPage() {
               </button>
             </div>
 
-            <div className="space-y-3">
-              {allCourses.map((c) => (
-                <div
-                  key={c.id}
-                  className="p-4 rounded-2xl border flex items-center justify-between gap-3"
-                  style={{ background: isBright ? '#FAF4EE' : '#140C08', borderColor: cardBorder }}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="shrink-0">{renderArtworkIcon(c.artworkIcon, "w-6 h-6 text-orange-400")}</span>
-                    <div>
-                      <h4 className="text-xs font-bold" style={{ color: textPrimary }}>{c.title}</h4>
-                      <p className="text-[11px]" style={{ color: textMuted }}>By {c.instructor.name} • {c.totalModules} modules</p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setToastMessage(`Enrolled in "${c.title}"! Added to your recent courses.`);
-                      setEnrollModalOpen(false);
-                    }}
-                    className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#FF6B35] text-white shadow-sm"
+            <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
+              {hydratedCourses.map((c) => {
+                const isEnrolled = enrolledCourseIds.includes(c.id);
+                return (
+                  <div
+                    key={c.id}
+                    className="p-4 rounded-2xl border flex items-center justify-between gap-3"
+                    style={{ background: isBright ? '#FAF4EE' : '#140C08', borderColor: cardBorder }}
                   >
-                    Enroll Free
-                  </button>
-                </div>
-              ))}
+                    <div className="flex items-center gap-3">
+                      <span className="shrink-0">{renderArtworkIcon(c.artworkIcon, "w-6 h-6 text-orange-400")}</span>
+                      <div>
+                        <h4 className="text-xs font-bold" style={{ color: textPrimary }}>{c.title}</h4>
+                        <p className="text-[11px]" style={{ color: textMuted }}>By {c.instructor.name} • {c.totalModules} modules</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isEnrolled}
+                      onClick={async () => {
+                        await handleEnrollCourse(c);
+                        setEnrollModalOpen(false);
+                      }}
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-sm ${
+                        isEnrolled
+                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 cursor-default'
+                          : 'bg-[#FF6B35] text-white hover:brightness-110'
+                      }`}
+                    >
+                      {isEnrolled ? 'Enrolled ✓' : 'Enroll Free'}
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>

@@ -1,35 +1,35 @@
-import { mockLeaderboard } from "../data/mockLeaderboard";
-import { delay } from "../utils";
-
-let _board = [...mockLeaderboard];
-
-function sorted() {
-  return [..._board].sort((a, b) => b.points - a.points);
-}
+import { adminApiRequest } from './apiClient';
 
 export async function getLeaderboard() {
-  await delay();
-  return sorted();
+  try {
+    const res = await adminApiRequest<{ data: any[] }>('/api/admin/leaderboard');
+    return res.data || [];
+  } catch (err) {
+    console.warn('getLeaderboard warning:', err);
+    return [];
+  }
 }
 
 export async function addPoints(id: string, amount: number) {
-  await delay(200);
-  _board = _board.map((e) =>
-    e.id === id ? { ...e, points: Math.max(0, e.points + Math.abs(amount)) } : e
-  );
-  return sorted();
+  const res = await adminApiRequest<{ data: any[] }>('/api/admin/leaderboard', {
+    method: 'PUT',
+    body: JSON.stringify({ id, action: 'add', amount: Math.abs(amount) }),
+  });
+  return res.data;
 }
 
 export async function removePoints(id: string, amount: number) {
-  await delay(200);
-  _board = _board.map((e) =>
-    e.id === id ? { ...e, points: Math.max(0, e.points - Math.abs(amount)) } : e
-  );
-  return sorted();
+  const res = await adminApiRequest<{ data: any[] }>('/api/admin/leaderboard', {
+    method: 'PUT',
+    body: JSON.stringify({ id, action: 'remove', amount: Math.abs(amount) }),
+  });
+  return res.data;
 }
 
 export async function setPoints(id: string, amount: number) {
-  await delay(200);
-  _board = _board.map((e) => (e.id === id ? { ...e, points: Math.max(0, amount) } : e));
-  return sorted();
+  const res = await adminApiRequest<{ data: any[] }>('/api/admin/leaderboard', {
+    method: 'PUT',
+    body: JSON.stringify({ id, action: 'set', amount: Math.max(0, amount) }),
+  });
+  return res.data;
 }

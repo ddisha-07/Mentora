@@ -274,13 +274,18 @@ function LoginForm() {
                   >
                     Password
                   </label>
-                  <span
-                    className={`text-[11px] cursor-pointer transition-colors ${
+                  <Link
+                    href={
+                      email.trim()
+                        ? `/forgot-password?email=${encodeURIComponent(email.trim())}`
+                        : '/forgot-password'
+                    }
+                    className={`text-[11px] hover:underline transition-colors ${
                       isBright ? 'text-[#EA580C] hover:text-orange-700 font-medium' : 'text-orange-400 hover:text-orange-300'
                     }`}
                   >
                     Forgot password?
-                  </span>
+                  </Link>
                 </div>
                 <input
                   type="password"

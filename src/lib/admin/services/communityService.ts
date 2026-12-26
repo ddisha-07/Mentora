@@ -1,52 +1,51 @@
-import { mockCommunities } from "../data/mockCommunity";
-import { uid, delay } from "../utils";
-
-let _communities = [...mockCommunities];
+import { adminApiRequest } from './apiClient';
+import { uid } from '../utils';
 
 export async function getCommunities() {
-  await delay();
-  return [..._communities];
+  try {
+    const res = await adminApiRequest<{ data: any[] }>('/api/admin/community');
+    return res.data || [];
+  } catch (err) {
+    console.warn('getCommunities warning:', err);
+    return [];
+  }
 }
 
 export async function addCommunity(communityDraft: any) {
-  await delay();
-  const newCommunity = {
-    id: uid("com"),
-    visibility: "Public",
-    members: [],
-    ...communityDraft,
-  };
-  _communities = [newCommunity, ..._communities];
-  return newCommunity;
+  const res = await adminApiRequest<{ data: any }>('/api/admin/community', {
+    method: 'POST',
+    body: JSON.stringify({ id: communityDraft.id || uid('com'), ...communityDraft }),
+  });
+  return res.data;
 }
 
 export async function updateCommunity(id: string, patch: any) {
-  await delay();
-  _communities = _communities.map((c) => (c.id === id ? { ...c, ...patch } : c));
-  return _communities.find((c) => c.id === id);
+  const res = await adminApiRequest<{ data: any }>('/api/admin/community', {
+    method: 'PUT',
+    body: JSON.stringify({ id, ...patch }),
+  });
+  return res.data;
 }
 
 export async function deleteCommunity(id: string) {
-  await delay();
-  _communities = _communities.filter((c) => c.id !== id);
+  await adminApiRequest(`/api/admin/community?id=${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
   return { id };
 }
 
 export async function addMember(communityId: string, member: any) {
-  await delay(200);
-  const newMember = { id: uid("mem"), role: "Member", ...member };
-  _communities = _communities.map((c) =>
-    c.id === communityId ? { ...c, members: [...c.members, newMember] } : c
-  );
-  return newMember;
+  const res = await adminApiRequest<{ data: any }>('/api/admin/community', {
+    method: 'PATCH',
+    body: JSON.stringify({ communityId, action: 'addMember', member }),
+  });
+  return res.data;
 }
 
 export async function removeMember(communityId: string, memberId: string) {
-  await delay(200);
-  _communities = _communities.map((c) =>
-    c.id === communityId
-      ? { ...c, members: c.members.filter((m: any) => m.id !== memberId) }
-      : c
-  );
+  await adminApiRequest('/api/admin/community', {
+    method: 'PATCH',
+    body: JSON.stringify({ communityId, action: 'removeMember', memberId }),
+  });
   return { memberId };
 }

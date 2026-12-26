@@ -1,8 +1,17 @@
 'use client';
 
-import React, { useState } from 'react';
-import Link from 'next/link';
-import { Calendar, X, MessageSquare, Coins, UserCheck, Bot, FileText, Star, Check } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import {
+  Calendar,
+  X,
+  MessageSquare,
+  Coins,
+  UserCheck,
+  Bot,
+  FileText,
+  Star,
+  Check,
+} from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
 
@@ -20,60 +29,19 @@ interface Mentor {
   availableNext: string;
 }
 
-const featuredMentors: Mentor[] = [
-  {
-    id: 'm1',
-    name: 'Marcus Vance',
-    role: 'Principal Architect',
-    company: 'Stripe (Ex-AWS)',
-    avatar: 'MV',
-    rating: 4.98,
-    sessionsCount: 84,
-    specialties: ['Distributed Systems', 'Kafka', 'High-Throughput APIs', 'Architecture Review'],
-    bio: '14+ years architecting global payment rails. Passionate about helping senior engineers break through the Staff+ threshold.',
-    creditsRequired: 1,
-    availableNext: 'Tomorrow, 4:30 PM',
-  },
-  {
-    id: 'm2',
-    name: 'Sarah Lin',
-    role: 'Staff Backend Engineer',
-    company: 'Netflix',
-    avatar: 'SL',
-    rating: 4.95,
-    sessionsCount: 62,
-    specialties: ['System Design', 'Microservices', 'Database Sharding', 'Career Strategy'],
-    bio: 'Leading high-concurrency streaming services. Specializes in guiding engineers from Senior to Staff/Principal roles.',
-    creditsRequired: 1,
-    availableNext: 'Friday, 2:00 PM',
-  },
-  {
-    id: 'm3',
-    name: 'Elena Rostova',
-    role: 'Head of Infrastructure',
-    company: 'Datadog',
-    avatar: 'ER',
-    rating: 4.99,
-    sessionsCount: 110,
-    specialties: ['Kubernetes', 'Cloud Infrastructure', 'Observability', 'Team Leadership'],
-    bio: 'Built and scaled clusters managing millions of nodes. Pragmatic advice on production resilience and operations.',
-    creditsRequired: 1,
-    availableNext: 'Next Monday, 11:00 AM',
-  },
-  {
-    id: 'm4',
-    name: 'Kenji Sato',
-    role: 'Lead Security Engineer',
-    company: 'Square',
-    avatar: 'KS',
-    rating: 4.92,
-    sessionsCount: 45,
-    specialties: ['Zero Trust Security', 'AppSec', 'Auth & Cryptography', 'Compliance'],
-    bio: 'Protecting payments and sensitive telemetry at scale. Helping developers incorporate security by design.',
-    creditsRequired: 1,
-    availableNext: 'Tomorrow, 6:00 PM',
-  },
-];
+interface MentorshipSession {
+  id: string;
+  mentorId: string;
+  mentorName: string;
+  mentorRole: string;
+  mentorAvatar: string;
+  slot: string;
+  topic: string;
+  status: 'upcoming' | 'completed' | 'cancelled';
+  notes?: string;
+  actionItems?: string[];
+  dateLabel?: string;
+}
 
 interface ChatMessage {
   id: string;
@@ -87,17 +55,26 @@ export default function MentorshipHubPage() {
   const isBright = theme === 'bright';
 
   const [activeTab, setActiveTab] = useState<'mentors' | 'ai' | 'past'>('mentors');
+  const [mentors, setMentors] = useState<Mentor[]>([]);
+  const [credits, setCredits] = useState<number>(2);
+  const [sessions, setSessions] = useState<MentorshipSession[]>([]);
+  const [learnerName, setLearnerName] = useState<string>('Learner');
+  const [loading, setLoading] = useState<boolean>(true);
+
   const [selectedMentor, setSelectedMentor] = useState<Mentor | null>(null);
   const [bookingSlot, setBookingSlot] = useState('Tomorrow at 4:30 PM EST');
   const [bookingTopic, setBookingTopic] = useState('');
+  const [isBooking, setIsBooking] = useState(false);
+
+  const [editingSession, setEditingSession] = useState<MentorshipSession | null>(null);
+  const [editedAgenda, setEditedAgenda] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // AI Chat state
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
     {
       id: 'c1',
       sender: 'ai',
-      text: 'Hello Alex! I am your 24/7 autonomous Mentora Career Advisor. I have analyzed your system design labs and current trajectory toward Staff Engineer. How can I assist your engineering growth today?',
+      text: 'Hello! I am Kai, your 24/7 autonomous Mentora Career Advisor grounded in your CareerLens report. Ask me anything about architecture tradeoffs, interview prep, or your roadmap.',
       time: 'Just now',
     },
   ]);
@@ -109,18 +86,131 @@ export default function MentorshipHubPage() {
   const textPrimary = isBright ? '#1A0F0A' : '#F5EBE6';
   const textMuted = isBright ? '#7C6F65' : '#8A7A70';
 
-  const handleBookSession = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedMentor) return;
-    setToastMessage(`Session booked with ${selectedMentor.name} for ${bookingSlot}! 1 Credit deducted.`);
-    setSelectedMentor(null);
-    setBookingTopic('');
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 5000);
   };
 
-  const handleSendAiMessage = (e: React.FormEvent) => {
+  useEffect(() => {
+    let active = true;
+
+    async function loadMentorship() {
+      try {
+        const res = await fetch('/api/mentorship', { cache: 'no-store' });
+        if (!res.ok || !active) return;
+        const data = await res.json();
+        if (!active) return;
+        if (Array.isArray(data.mentors)) setMentors(data.mentors);
+        if (typeof data.credits === 'number') setCredits(data.credits);
+        if (Array.isArray(data.sessions)) setSessions(data.sessions);
+        if (data.learnerName) {
+          setLearnerName(data.learnerName);
+          setChatMessages([
+            {
+              id: 'c1',
+              sender: 'ai',
+              text: `Hello ${data.learnerName}! I am your 24/7 autonomous Mentora Career Advisor grounded in your CareerLens report. How can I assist your engineering growth today?`,
+              time: 'Just now',
+            },
+          ]);
+        }
+      } catch (err) {
+        console.warn('Failed to load mentorship hub:', err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    loadMentorship();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const upcomingSessions = sessions.filter((s) => s.status === 'upcoming');
+  const pastSessions = sessions.filter((s) => s.status === 'completed');
+  const nextUpcoming = upcomingSessions[0] || null;
+
+  const handleBookSession = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputQuestion.trim()) return;
+    if (!selectedMentor || isBooking) return;
+    setIsBooking(true);
+
+    try {
+      const res = await fetch('/api/mentorship', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mentorId: selectedMentor.id,
+          slot: bookingSlot,
+          topic: bookingTopic.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.error || 'Sign in required to book mentorship sessions.');
+      }
+
+      if (typeof data.credits === 'number') setCredits(data.credits);
+      if (data.session) setSessions((prev) => [data.session, ...prev]);
+
+      showToast(
+        `Session booked with ${selectedMentor.name} for ${bookingSlot}! ${selectedMentor.creditsRequired} Credit deducted.`
+      );
+      setSelectedMentor(null);
+      setBookingTopic('');
+    } catch (err: any) {
+      showToast(err?.message || 'Unable to complete booking.');
+    } finally {
+      setIsBooking(false);
+    }
+  };
+
+  const handleUpdateAgenda = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingSession || !editedAgenda.trim()) return;
+    try {
+      const res = await fetch('/api/mentorship', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sessionId: editingSession.id,
+          action: 'updateAgenda',
+          topic: editedAgenda.trim(),
+        }),
+      });
+      if (!res.ok) throw new Error('Unable to update agenda');
+      setSessions((prev) =>
+        prev.map((s) => (s.id === editingSession.id ? { ...s, topic: editedAgenda.trim() } : s))
+      );
+      setEditingSession(null);
+      showToast('Session agenda updated in Firestore.');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to update agenda.');
+    }
+  };
+
+  const handleCancelSession = async (session: MentorshipSession) => {
+    try {
+      const res = await fetch('/api/mentorship', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: session.id, action: 'cancel' }),
+      });
+      if (!res.ok) throw new Error('Unable to cancel session');
+      setSessions((prev) =>
+        prev.map((s) => (s.id === session.id ? { ...s, status: 'cancelled' } : s))
+      );
+      setCredits((prev) => prev + 1);
+      showToast(`Cancelled session with ${session.mentorName}. 1 Credit refunded.`);
+    } catch (err: any) {
+      showToast(err?.message || 'Unable to cancel session.');
+    }
+  };
+
+  const handleSendAiMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inputQuestion.trim() || isTyping) return;
 
     const userText = inputQuestion.trim();
     setInputQuestion('');
@@ -130,25 +220,51 @@ export default function MentorshipHubPage() {
       id: `u-${Date.now()}`,
       sender: 'user',
       text: userText,
-      time: 'Now',
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
 
-    setChatMessages((prev) => [...prev, userMsg]);
+    const nextHistory = [...chatMessages, userMsg];
+    setChatMessages(nextHistory);
 
-    // Simulate AI response
-    setTimeout(() => {
-      let aiReply = "That's a key milestone. Focus on driving cross-team consensus, writing clear RFCs, and tying architectural improvements to core business metrics like p99 latency and infrastructure cost.";
-      if (userText.toLowerCase().includes('kafka') || userText.toLowerCase().includes('distributed')) {
-        aiReply = "For distributed streaming, prioritize partition key strategy, idempotency guarantees (at-least-once vs exactly-once), and backpressure management before fine-tuning consumer group configurations.";
-      } else if (userText.toLowerCase().includes('salary') || userText.toLowerCase().includes('offer') || userText.toLowerCase().includes('negotiat')) {
-        aiReply = "When negotiating Staff+ bands, highlight measurable blast radius: quantify revenue protected, downtime avoided, and junior engineers mentored into Senior roles.";
-      }
+    try {
+      const res = await fetch('/api/kai/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: userText,
+          mode: 'architect',
+          persist: false,
+          history: nextHistory.slice(-6).map((m) => ({
+            sender: m.sender === 'user' ? 'user' : 'kai',
+            content: m.text,
+          })),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
       setChatMessages((prev) => [
         ...prev,
-        { id: `ai-${Date.now()}`, sender: 'ai', text: aiReply, time: 'Just now' },
+        {
+          id: `ai-${Date.now()}`,
+          sender: 'ai',
+          text: res.ok
+            ? data.reply
+            : data?.error || 'Unable to reach AI advisor right now.',
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
       ]);
+    } catch {
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          id: `ai-err-${Date.now()}`,
+          sender: 'ai',
+          text: 'Network error reaching Mentora AI advisor. Please try again.',
+          time: 'Just now',
+        },
+      ]);
+    } finally {
       setIsTyping(false);
-    }, 700);
+    }
   };
 
   return (
@@ -164,14 +280,14 @@ export default function MentorshipHubPage() {
       <main className="flex-1 ml-[76px] lg:ml-[84px] min-h-screen overflow-y-auto px-4 sm:px-6 lg:px-10 py-8">
         <div className="max-w-6xl mx-auto space-y-8">
 
-          {/* Toast Notification */}
           {toastMessage && (
-            <div className="p-4 rounded-2xl bg-orange-950/90 border border-orange-500/70 text-orange-200 text-sm font-medium shadow-2xl flex items-center justify-between animate-in fade-in slide-in-from-top-3">
+            <div className="p-4 rounded-2xl bg-orange-950/90 border border-orange-500/70 text-orange-200 text-sm font-medium shadow-2xl flex items-center justify-between">
               <span className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-orange-400" />
                 {toastMessage}
               </span>
               <button
+                type="button"
                 onClick={() => setToastMessage(null)}
                 className="text-orange-400 hover:text-white font-bold ml-4"
               >
@@ -191,7 +307,7 @@ export default function MentorshipHubPage() {
                 Mentorship Hub
               </h1>
               <p className="text-sm max-w-2xl" style={{ color: textMuted }}>
-                Book dedicated 1-on-1 strategy sessions with Staff Engineers and Tech Leads, or brainstorm 24/7 with your AI Career Companion.
+                Book dedicated 1-on-1 strategy sessions with Staff Engineers and Tech Leads, or brainstorm 24/7 with your AI Career Companion, {learnerName}.
               </p>
             </div>
 
@@ -199,7 +315,7 @@ export default function MentorshipHubPage() {
               <div className="px-4 py-2 rounded-xl border flex items-center gap-2" style={{ background: cardBg, borderColor: cardBorder }}>
                 <Coins className="w-4 h-4 text-amber-400" />
                 <span className="text-xs font-bold" style={{ color: textPrimary }}>
-                  2 Mentorship Credits Available
+                  {credits} Mentorship {credits === 1 ? 'Credit' : 'Credits'} Available
                 </span>
               </div>
             </div>
@@ -215,60 +331,78 @@ export default function MentorshipHubPage() {
               borderColor: 'rgba(255,107,53,0.25)',
             }}
           >
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-              <div className="space-y-2.5 max-w-2xl">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
-                    CONFIRMED UPCOMING 1-ON-1
+            {nextUpcoming ? (
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div className="space-y-2.5 max-w-2xl">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
+                      CONFIRMED UPCOMING 1-ON-1
+                    </span>
+                    <span className="text-xs text-orange-500 font-mono font-semibold">{nextUpcoming.slot}</span>
+                  </div>
+
+                  <h2 className="text-xl sm:text-2xl font-extrabold" style={{ color: textPrimary }}>
+                    {nextUpcoming.topic}
+                  </h2>
+                  <div className="flex items-center gap-3 text-xs" style={{ color: textMuted }}>
+                    <span className="font-semibold text-orange-500">Mentor: {nextUpcoming.mentorName}</span>
+                    <span>•</span>
+                    <span>{nextUpcoming.mentorRole}</span>
+                    <span>•</span>
+                    <span>45 Minutes Video</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingSession(nextUpcoming);
+                      setEditedAgenda(nextUpcoming.topic);
+                    }}
+                    className="px-6 py-3 rounded-xl font-bold text-xs text-center shadow-lg transition-all active:scale-95 bg-gradient-to-r from-[#FF6B35] to-[#E85D2C] text-white hover:brightness-110 shadow-orange-500/20 cursor-pointer"
+                  >
+                    Edit Discussion Agenda
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleCancelSession(nextUpcoming)}
+                    className="px-5 py-2.5 rounded-xl text-xs font-semibold text-center border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 transition-all cursor-pointer"
+                  >
+                    Cancel Booking (Refund 1 Credit)
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-orange-500/15 text-orange-500 border border-orange-500/30">
+                    NO UPCOMING SESSIONS
                   </span>
-                  <span className="text-xs text-orange-500 font-mono font-semibold">Tomorrow at 4:30 PM EST</span>
-                </div>
-
-                <h2 className="text-xl sm:text-2xl font-extrabold" style={{ color: textPrimary }}>
-                  System Architecture Mock Interview & Byzantine Fault Tolerance
-                </h2>
-                <div className="flex items-center gap-3 text-xs" style={{ color: textMuted }}>
-                  <span className="font-semibold text-orange-500">Mentor: Marcus Vance</span>
-                  <span>•</span>
-                  <span>Principal Architect @ Stripe</span>
-                  <span>•</span>
-                  <span>45 Minutes Video</span>
+                  <h2 className="text-lg sm:text-xl font-extrabold" style={{ color: textPrimary }}>
+                    Book your first 1-on-1 architecture review
+                  </h2>
+                  <p className="text-xs" style={{ color: textMuted }}>
+                    Select a mentor below to schedule a 45-minute strategy call using your mentorship credits.
+                  </p>
                 </div>
               </div>
-
-              <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => alert('Video room opens 10 minutes prior to session time.')}
-                  className="px-6 py-3 rounded-xl font-bold text-xs text-center shadow-lg transition-all active:scale-95 bg-gradient-to-r from-[#FF6B35] to-[#E85D2C] text-white hover:brightness-110 shadow-orange-500/20"
-                >
-                  Join Video Room (Opens in 22h) →
-                </button>
-                <button
-                  type="button"
-                  onClick={() => alert('Preparation notes saved to session dashboard.')}
-                  className="px-5 py-2.5 rounded-xl text-xs font-semibold text-center border transition-all hover:bg-orange-500/5 active:scale-95"
-                  style={{ borderColor: cardBorder, color: textPrimary }}
-                >
-                  Edit Discussion Agenda
-                </button>
-              </div>
-            </div>
+            )}
           </div>
 
           {/* Navigation Tabs */}
-          <div className="flex items-center gap-2 border-b pb-3" style={{ borderColor: cardBorder }}>
+          <div className="flex items-center gap-2 border-b pb-3 overflow-x-auto" style={{ borderColor: cardBorder }}>
             {[
               { id: 'mentors', label: '1-on-1 Mentors Directory', icon: UserCheck },
               { id: 'ai', label: '24/7 AI Career Companion', icon: Bot },
-              { id: 'past', label: 'Past Session Notes (3)', icon: FileText },
+              { id: 'past', label: `Past Session Notes (${pastSessions.length})`, icon: FileText },
             ].map((tab) => {
               const TabIcon = tab.icon;
               return (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as any)}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 ${
+                  className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
                     activeTab === tab.id
                       ? 'bg-[#FF6B35] text-white shadow-md shadow-orange-500/20'
                       : isBright
@@ -286,82 +420,88 @@ export default function MentorshipHubPage() {
           {/* TAB 1: MENTORS DIRECTORY */}
           {activeTab === 'mentors' && (
             <div className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {featuredMentors.map((mentor) => (
-                  <div
-                    key={mentor.id}
-                    className="p-6 rounded-3xl border transition-all duration-300 flex flex-col justify-between group hover:border-orange-500/40 hover:shadow-xl"
-                    style={{ background: cardBg, borderColor: cardBorder }}
-                  >
-                    <div className="space-y-4">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex items-center gap-3.5">
-                          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-orange-600 to-amber-500 flex items-center justify-center text-sm font-black text-white shadow-md">
-                            {mentor.avatar}
+              {loading && mentors.length === 0 ? (
+                <div className="p-10 text-center text-xs font-mono" style={{ color: textMuted }}>
+                  Loading mentors directory from Firestore...
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {mentors.map((mentor) => (
+                    <div
+                      key={mentor.id}
+                      className="p-6 rounded-3xl border transition-all duration-300 flex flex-col justify-between group hover:border-orange-500/40 hover:shadow-xl"
+                      style={{ background: cardBg, borderColor: cardBorder }}
+                    >
+                      <div className="space-y-4">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex items-center gap-3.5">
+                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-orange-600 to-amber-500 flex items-center justify-center text-sm font-black text-white shadow-md">
+                              {mentor.avatar}
+                            </div>
+                            <div>
+                              <h3 className="font-bold text-base group-hover:text-[#FF6B35] transition-colors" style={{ color: textPrimary }}>
+                                {mentor.name}
+                              </h3>
+                              <p className="text-xs font-medium text-orange-500">
+                                {mentor.role} • {mentor.company}
+                              </p>
+                            </div>
                           </div>
-                          <div>
-                            <h3 className="font-bold text-base group-hover:text-[#FF6B35] transition-colors" style={{ color: textPrimary }}>
-                              {mentor.name}
-                            </h3>
-                            <p className="text-xs font-medium text-orange-500">
-                              {mentor.role} • {mentor.company}
-                            </p>
-                          </div>
-                        </div>
 
-                        <div className="text-right">
-                          <div className="flex items-center gap-1 text-xs font-bold text-amber-400">
-                            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                            <span>{mentor.rating}</span>
-                          </div>
-                          <span className="text-[10px]" style={{ color: textMuted }}>
-                            {mentor.sessionsCount} sessions
-                          </span>
-                        </div>
-                      </div>
-
-                      <p className="text-xs leading-relaxed" style={{ color: textMuted }}>
-                        {mentor.bio}
-                      </p>
-
-                      <div className="space-y-1">
-                        <span className="text-[10px] font-mono text-orange-500 uppercase tracking-wider font-bold">
-                          Core Specializations:
-                        </span>
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          {mentor.specialties.map((spec, i) => (
-                            <span
-                              key={i}
-                              className="text-[11px] px-2 py-0.5 rounded border"
-                              style={{
-                                background: isBright ? '#FAF4EE' : '#140c07',
-                                borderColor: cardBorder,
-                                color: textMuted,
-                              }}
-                            >
-                              {spec}
+                          <div className="text-right">
+                            <div className="flex items-center gap-1 text-xs font-bold text-amber-400">
+                              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                              <span>{mentor.rating}</span>
+                            </div>
+                            <span className="text-[10px]" style={{ color: textMuted }}>
+                              {mentor.sessionsCount} sessions
                             </span>
-                          ))}
+                          </div>
+                        </div>
+
+                        <p className="text-xs leading-relaxed" style={{ color: textMuted }}>
+                          {mentor.bio}
+                        </p>
+
+                        <div className="space-y-1">
+                          <span className="text-[10px] font-mono text-orange-500 uppercase tracking-wider font-bold">
+                            Core Specializations:
+                          </span>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {(mentor.specialties || []).map((spec, i) => (
+                              <span
+                                key={i}
+                                className="text-[11px] px-2 py-0.5 rounded border"
+                                style={{
+                                  background: isBright ? '#FAF4EE' : '#140c07',
+                                  borderColor: cardBorder,
+                                  color: textMuted,
+                                }}
+                              >
+                                {spec}
+                              </span>
+                            ))}
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="pt-5 mt-4 border-t border-orange-500/10 flex items-center justify-between gap-2">
-                      <div className="text-xs" style={{ color: textMuted }}>
-                        Next Slot: <span className="font-semibold" style={{ color: textPrimary }}>{mentor.availableNext}</span>
+                      <div className="pt-5 mt-4 border-t border-orange-500/10 flex items-center justify-between gap-2">
+                        <div className="text-xs" style={{ color: textMuted }}>
+                          Next Slot: <span className="font-semibold" style={{ color: textPrimary }}>{mentor.availableNext}</span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setSelectedMentor(mentor)}
+                          className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-[#FF6B35] to-[#E85D2C] text-white shadow-md hover:brightness-110 active:scale-95 transition-all cursor-pointer"
+                        >
+                          Book 1-on-1 ({mentor.creditsRequired} Credit) →
+                        </button>
                       </div>
-
-                      <button
-                        type="button"
-                        onClick={() => setSelectedMentor(mentor)}
-                        className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-[#FF6B35] to-[#E85D2C] text-white shadow-md hover:brightness-110 active:scale-95 transition-all"
-                      >
-                        Book 1-on-1 ({mentor.creditsRequired} Credit) →
-                      </button>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -381,7 +521,7 @@ export default function MentorshipHubPage() {
                       Mentora Autonomous AI Mentor
                     </h3>
                     <p className="text-xs" style={{ color: textMuted }}>
-                      Trained on modern engineering architectures, Staff+ evaluation matrices, and code telemetry.
+                      Powered by CareerLens readiness telemetry and architectural reasoning.
                     </p>
                   </div>
                 </div>
@@ -390,7 +530,6 @@ export default function MentorshipHubPage() {
                 </span>
               </div>
 
-              {/* Chat Thread */}
               <div className="space-y-4 max-h-[420px] overflow-y-auto pr-2">
                 {chatMessages.map((msg) => (
                   <div
@@ -403,7 +542,7 @@ export default function MentorshipHubPage() {
                       </div>
                     )}
                     <div
-                      className={`p-4 rounded-2xl max-w-xl text-xs sm:text-sm leading-relaxed ${
+                      className={`p-4 rounded-2xl max-w-xl text-xs sm:text-sm leading-relaxed whitespace-pre-wrap ${
                         msg.sender === 'user'
                           ? 'bg-[#FF6B35] text-white rounded-br-none'
                           : isBright
@@ -427,7 +566,6 @@ export default function MentorshipHubPage() {
                 )}
               </div>
 
-              {/* Suggested Questions */}
               <div className="space-y-2 pt-2 border-t" style={{ borderColor: cardBorder }}>
                 <span className="text-[10px] font-mono text-orange-500 uppercase tracking-wider font-bold">
                   Quick Prompts:
@@ -451,7 +589,6 @@ export default function MentorshipHubPage() {
                 </div>
               </div>
 
-              {/* Input Form */}
               <form onSubmit={handleSendAiMessage} className="flex gap-2">
                 <input
                   type="text"
@@ -464,7 +601,7 @@ export default function MentorshipHubPage() {
                 <button
                   type="submit"
                   disabled={!inputQuestion.trim() || isTyping}
-                  className="px-6 py-3 rounded-2xl text-xs font-bold bg-gradient-to-r from-[#FF6B35] to-[#E85D2C] text-white shadow-md disabled:opacity-50"
+                  className="px-6 py-3 rounded-2xl text-xs font-bold bg-gradient-to-r from-[#FF6B35] to-[#E85D2C] text-white shadow-md disabled:opacity-50 cursor-pointer"
                 >
                   Send →
                 </button>
@@ -475,51 +612,58 @@ export default function MentorshipHubPage() {
           {/* TAB 3: PAST SESSIONS & ACTION ITEMS */}
           {activeTab === 'past' && (
             <div className="space-y-4">
-              {[
-                {
-                  mentor: 'Marcus Vance',
-                  date: 'Aug 14, 2026',
-                  title: 'Career Vector Assessment: Roadmap to Staff Engineer',
-                  notes: 'Identified 2 primary gaps: Cross-team RFC consensus building and Distributed Tracing telemetry. Recommended Level 7 System Design track.',
-                  actionItems: ['Complete Module 4 on Event Sourcing', 'Write RFC on Redis caching layer', 'Schedule mock review'],
-                },
-                {
-                  mentor: 'Sarah Lin',
-                  date: 'Jul 28, 2026',
-                  title: 'Deep Dive: Go Channels & Goroutine Leak Prevention',
-                  notes: 'Reviewed pprof traces from staging service. Discussed context cancellation propagation and buffered channel deadlock conditions.',
-                  actionItems: ['Review Go memory profiling workshop', 'Refactor worker pool implementation'],
-                },
-              ].map((sess, idx) => (
+              {pastSessions.length === 0 ? (
                 <div
-                  key={idx}
-                  className="p-6 rounded-3xl border space-y-3"
+                  className="p-10 rounded-3xl border text-center space-y-2"
                   style={{ background: cardBg, borderColor: cardBorder }}
                 >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h4 className="font-bold text-base" style={{ color: textPrimary }}>{sess.title}</h4>
-                      <p className="text-xs text-orange-500 font-medium">With {sess.mentor} • {sess.date}</p>
-                    </div>
-                    <span className="text-xs text-emerald-500 font-bold flex items-center gap-1">
-                      Completed <Check className="w-3.5 h-3.5" />
-                    </span>
-                  </div>
-
-                  <p className="text-xs leading-relaxed" style={{ color: textMuted }}>
-                    {sess.notes}
+                  <h3 className="text-base font-bold" style={{ color: textPrimary }}>
+                    No completed mentorship sessions yet
+                  </h3>
+                  <p className="text-xs" style={{ color: textMuted }}>
+                    Completed 1-on-1 sessions, mentor notes, and action items will appear here.
                   </p>
-
-                  <div className="space-y-1 pt-1">
-                    <span className="text-[11px] font-mono text-orange-500 font-bold uppercase">Agreed Action Items:</span>
-                    <ul className="list-disc list-inside text-xs space-y-0.5" style={{ color: textPrimary }}>
-                      {sess.actionItems.map((item, i) => (
-                        <li key={i}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
                 </div>
-              ))}
+              ) : (
+                pastSessions.map((sess) => (
+                  <div
+                    key={sess.id}
+                    className="p-6 rounded-3xl border space-y-3"
+                    style={{ background: cardBg, borderColor: cardBorder }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h4 className="font-bold text-base" style={{ color: textPrimary }}>{sess.topic}</h4>
+                        <p className="text-xs text-orange-500 font-medium">
+                          With {sess.mentorName} • {sess.dateLabel || sess.slot}
+                        </p>
+                      </div>
+                      <span className="text-xs text-emerald-500 font-bold flex items-center gap-1">
+                        Completed <Check className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
+
+                    {sess.notes && (
+                      <p className="text-xs leading-relaxed" style={{ color: textMuted }}>
+                        {sess.notes}
+                      </p>
+                    )}
+
+                    {Array.isArray(sess.actionItems) && sess.actionItems.length > 0 && (
+                      <div className="space-y-1 pt-1">
+                        <span className="text-[11px] font-mono text-orange-500 font-bold uppercase">
+                          Agreed Action Items:
+                        </span>
+                        <ul className="list-disc list-inside text-xs space-y-0.5" style={{ color: textPrimary }}>
+                          {sess.actionItems.map((item, i) => (
+                            <li key={i}>{item}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
             </div>
           )}
 
@@ -528,7 +672,7 @@ export default function MentorshipHubPage() {
 
       {/* Booking Modal */}
       {selectedMentor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
           <div
             className="w-full max-w-lg rounded-3xl border p-6 space-y-5 shadow-2xl relative"
             style={{ background: cardBg, borderColor: cardBorder }}
@@ -582,7 +726,7 @@ export default function MentorshipHubPage() {
 
               <div className="p-3 rounded-xl border flex items-center justify-between text-xs" style={{ background: isBright ? '#FFF3EB' : 'rgba(255,107,53,0.08)', borderColor: cardBorder }}>
                 <span className="text-orange-500 font-semibold">Cost: {selectedMentor.creditsRequired} Credit</span>
-                <span className="font-mono" style={{ color: textMuted }}>Remaining: 2 Credits</span>
+                <span className="font-mono" style={{ color: textMuted }}>Remaining: {credits} Credits</span>
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
@@ -596,9 +740,10 @@ export default function MentorshipHubPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2 rounded-xl text-xs font-bold bg-[#FF6B35] text-white shadow-md"
+                  disabled={isBooking || credits < selectedMentor.creditsRequired}
+                  className="px-6 py-2 rounded-xl text-xs font-bold bg-[#FF6B35] text-white shadow-md disabled:opacity-50 cursor-pointer"
                 >
-                  Confirm Booking
+                  {isBooking ? 'Confirming...' : 'Confirm Booking'}
                 </button>
               </div>
             </form>
@@ -606,6 +751,55 @@ export default function MentorshipHubPage() {
         </div>
       )}
 
+      {/* Edit Agenda Modal */}
+      {editingSession && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+          <div
+            className="w-full max-w-md rounded-3xl border p-6 space-y-4 shadow-2xl"
+            style={{ background: cardBg, borderColor: cardBorder }}
+          >
+            <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: cardBorder }}>
+              <h3 className="text-base font-bold" style={{ color: textPrimary }}>
+                Edit Discussion Agenda
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingSession(null)}
+                className="w-8 h-8 rounded-full border flex items-center justify-center text-xs"
+                style={{ borderColor: cardBorder, color: textMuted }}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleUpdateAgenda} className="space-y-4">
+              <textarea
+                rows={4}
+                value={editedAgenda}
+                onChange={(e) => setEditedAgenda(e.target.value)}
+                required
+                className="w-full px-3.5 py-2.5 rounded-xl text-xs border outline-none"
+                style={{ background: isBright ? '#FAF4EE' : '#140c07', borderColor: cardBorder, color: textPrimary }}
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingSession(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold border"
+                  style={{ borderColor: cardBorder, color: textMuted }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl text-xs font-bold bg-[#FF6B35] text-white cursor-pointer"
+                >
+                  Save Agenda
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

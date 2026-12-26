@@ -5,8 +5,65 @@ import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
 import DashboardRightPanel from '@/components/dashboard/DashboardRightPanel';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Award, Zap, Sprout, Check, AlertTriangle, Target, Clock, Cpu, Sparkles } from 'lucide-react';
-import type { CareerAnalysisResult, CourseRecommendation } from '@/app/api/analyze-profile/route';
+import { Zap, Check, Clock, Cpu, Sparkles } from 'lucide-react';
+import type { CareerAnalysisResult } from '@/app/api/analyze-profile/route';
+import type { CareerLensReport } from '@/lib/careerlens/types';
+import type { ContinueLearningCourse, DashboardStatsPayload } from '@/app/api/dashboard/stats/route';
+
+const INITIAL_ZERO_STATS: DashboardStatsPayload = {
+  courses: {
+    active: 0,
+    dueThisWeek: 0,
+    completed: 0,
+    monthlyDelta: 0,
+    activityBars: [8, 8, 8, 8, 8, 8, 8, 8, 8],
+  },
+  learning: {
+    weeklyAverageHours: 0,
+    todayHours: 0,
+    peakSessionFormatted: '00:00h',
+    weeklyDeltaHours: 0,
+    series: [0, 0, 0, 0, 0, 0, 0],
+  },
+  skillGaps: {
+    closed: 0,
+    inReview: 0,
+    remaining: 0,
+    completionPercent: 0,
+  },
+  quizzes: {
+    avgScore: 0,
+    totalQuizzes: 0,
+    avgSpeedFormatted: '00:00m',
+    monthlyDeltaPercent: 0,
+  },
+  enrolledCourseIds: [],
+  courseProgressById: {},
+  history: [],
+  activeCourse: null,
+};
+
+function buildLearningChartPaths(series: number[]) {
+  const safe = series.length === 7 ? series : [0, 0, 0, 0, 0, 0, 0];
+  const maxVal = Math.max(...safe, 0);
+  const coords = safe.map((val, idx) => ({
+    x: Math.round((idx / (safe.length - 1)) * 350),
+    y: Math.round(60 - (Math.min(100, Math.max(0, val)) / 100) * 48),
+    val,
+  }));
+
+  const linePath = coords.reduce((acc, pt, idx, arr) => {
+    if (idx === 0) return `M ${pt.x} ${pt.y}`;
+    const prev = arr[idx - 1];
+    const cx = Math.round((prev.x + pt.x) / 2);
+    return `${acc} C ${cx} ${prev.y}, ${cx} ${pt.y}, ${pt.x} ${pt.y}`;
+  }, '');
+
+  const areaPath = `${linePath} L 350 70 L 0 70 Z`;
+  const peakPoint = maxVal > 0 ? coords.reduce((best, cur) => (cur.val > best.val ? cur : best), coords[0]) : null;
+
+  return { linePath, areaPath, peakPoint, hasActivity: maxVal > 0 };
+}
 
 // ─── Mock Data ─────────────────────────────────────────────────────────────────
 const statsCards = [
@@ -420,11 +477,11 @@ function CourseBannerGraphic({
           {type === 'redis' && (
             <svg viewBox="0 0 100 80" fill="none" className="w-full h-full drop-shadow-md">
               <ellipse cx="40" cy="16" rx="26" ry="7" fill="#EF4444" stroke="white" strokeWidth="1" />
-              <path d="M14 16 v 9 cy 25 rx 26 ry 7 v -9" fill="#DC2626" />
+              <path d="M14 16 v 9 A 26 7 0 0 0 66 25 v -9 A 26 7 0 0 1 14 16 Z" fill="#DC2626" />
               <ellipse cx="40" cy="25" rx="26" ry="7" fill="#EF4444" stroke="white" strokeWidth="1" />
-              <path d="M14 25 v 9 cy 34 rx 26 ry 7 v -9" fill="#B91C1C" />
+              <path d="M14 25 v 9 A 26 7 0 0 0 66 34 v -9 A 26 7 0 0 1 14 25 Z" fill="#B91C1C" />
               <ellipse cx="40" cy="34" rx="26" ry="7" fill="#EF4444" stroke="white" strokeWidth="1" />
-              <path d="M14 34 v 9 cy 43 rx 26 ry 7 v -9" fill="#991B1B" />
+              <path d="M14 34 v 9 A 26 7 0 0 0 66 43 v -9 A 26 7 0 0 1 14 34 Z" fill="#991B1B" />
               <ellipse cx="40" cy="43" rx="26" ry="7" fill="#B91C1C" stroke="white" strokeWidth="1" />
               <g transform="translate(54, 18)">
                 <circle cx="13" cy="13" r="12" fill="#F97316" stroke="white" strokeWidth="1.5" />
@@ -458,26 +515,178 @@ export default function DashboardPage() {
   );
   const [journeysExpanded, setJourneysExpanded] = useState(true);
   const [careerAnalysis, setCareerAnalysis] = useState<CareerAnalysisResult | null>(null);
+  const [careerLensReport, setCareerLensReport] = useState<CareerLensReport | null>(null);
+  const [userName, setUserName] = useState<string>('Alex');
   const [enrolledCourseIds, setEnrolledCourseIds] = useState<Record<string, boolean>>({});
-  const [activeGapTab, setActiveGapTab] = useState<'missing' | 'possessed'>('missing');
+  const [dashboardStats, setDashboardStats] = useState<DashboardStatsPayload>(INITIAL_ZERO_STATS);
+  const [guestActiveCourse, setGuestActiveCourse] = useState<ContinueLearningCourse | null>(null);
+  const [isAuthenticatedUser, setIsAuthenticatedUser] = useState(false);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem('mentora_career_analysis');
-      if (saved) {
-        setCareerAnalysis(JSON.parse(saved));
+    let active = true;
+
+    async function loadDashboardData() {
+      // 1. Load live stats & CareerLens report from backend when authenticated
+      try {
+        const [reportRes, statsRes] = await Promise.all([
+          fetch('/api/onboarding/report', { cache: 'no-store' }),
+          fetch('/api/dashboard/stats', { cache: 'no-store' }),
+        ]);
+
+        if (reportRes.ok && active) {
+          const reportData = await reportRes.json();
+          if (reportData.user?.name) setUserName(reportData.user.name.split(' ')[0]);
+          if (reportData.report) setCareerLensReport(reportData.report);
+        }
+
+        if (statsRes.ok && active) {
+          const statsData = await statsRes.json();
+          setIsAuthenticatedUser(Boolean(statsData.authenticated));
+          if (statsData.stats) {
+            setDashboardStats(statsData.stats);
+            if (Array.isArray(statsData.stats.enrolledCourseIds)) {
+              setEnrolledCourseIds(
+                Object.fromEntries(
+                  statsData.stats.enrolledCourseIds.map((id: string) => [id, true])
+                )
+              );
+            }
+          }
+          if (statsData.authenticated) return;
+        }
+      } catch {
+        // ignore network/session errors and fall back to localStorage
       }
-    } catch (err) {
-      console.error('Failed to load career analysis from localStorage:', err);
+
+      // 2. Guest / offline fallback using localStorage (still starts at 0 for new users)
+      try {
+        const savedEnrolled = localStorage.getItem('mentora_enrolled_courses');
+        if (savedEnrolled && active) {
+          setEnrolledCourseIds(JSON.parse(savedEnrolled));
+        }
+
+        const savedGuestCourse = localStorage.getItem('mentora_guest_active_course');
+        if (savedGuestCourse && active) {
+          setGuestActiveCourse(JSON.parse(savedGuestCourse));
+        }
+
+        const savedCl = localStorage.getItem('mentora_careerlens_report');
+        if (savedCl && active) {
+          const parsedReport: CareerLensReport = JSON.parse(savedCl);
+          setCareerLensReport(parsedReport);
+          setDashboardStats((prev) => ({
+            ...prev,
+            skillGaps: {
+              closed: parsedReport.strengths?.length ?? 0,
+              inReview: parsedReport.extractedSkills?.length ?? 0,
+              remaining: parsedReport.skillGaps?.length ?? 0,
+              completionPercent: parsedReport.readinessScore ?? 0,
+            },
+          }));
+          return;
+        }
+
+        const saved = localStorage.getItem('mentora_career_analysis');
+        if (saved && active) {
+          setCareerAnalysis(JSON.parse(saved));
+        }
+      } catch (err) {
+        console.error('Failed to load career analysis from localStorage:', err);
+      }
     }
+
+    loadDashboardData();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const toggleEnrollCourse = (id: string) => {
-    setEnrolledCourseIds((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
+  const toggleEnrollCourse = async (course: {
+    id: string;
+    title?: string;
+    category?: string;
+    reason?: string;
+  }) => {
+    const nextEnrolled = !enrolledCourseIds[course.id];
+    const updatedMap = { ...enrolledCourseIds, [course.id]: nextEnrolled };
+    setEnrolledCourseIds(updatedMap);
+
+    const nextActive: ContinueLearningCourse | null = nextEnrolled
+      ? {
+          id: course.id,
+          title: course.title || 'Enrolled Course',
+          category: course.category || 'Mentora Track',
+          moduleTitle: course.title || 'Module 1: Foundations',
+          description: course.reason || 'Ready to begin your first learning module.',
+          progress: 0,
+          completedModules: 0,
+          totalModules: 1,
+          remainingMinutes: 45,
+          totalMinutes: 45,
+          href: '/dashboard/courses',
+        }
+      : null;
+
+    if (!isAuthenticatedUser) {
+      setGuestActiveCourse(nextActive);
+      try {
+        if (nextActive) {
+          localStorage.setItem('mentora_guest_active_course', JSON.stringify(nextActive));
+        } else {
+          localStorage.removeItem('mentora_guest_active_course');
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+
+    try {
+      localStorage.setItem('mentora_enrolled_courses', JSON.stringify(updatedMap));
+    } catch {
+      // ignore storage errors
+    }
+
+    if (isAuthenticatedUser) {
+      try {
+        await fetch('/api/dashboard/stats', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            courseId: course.id,
+            enrolled: nextEnrolled,
+            courseTitle: course.title,
+            courseCategory: course.category,
+            courseDescription: course.reason,
+          }),
+        });
+        const refreshRes = await fetch('/api/dashboard/stats', { cache: 'no-store' });
+        if (refreshRes.ok) {
+          const refreshData = await refreshRes.json();
+          if (refreshData.stats) setDashboardStats(refreshData.stats);
+        }
+      } catch {
+        // ignore network error
+      }
+    }
   };
+
+  const activeContinueCourse = isAuthenticatedUser
+    ? dashboardStats.activeCourse
+    : dashboardStats.activeCourse || guestActiveCourse;
+
+  // Combine server stats with local enrollment toggles if guest
+  const localEnrolledCount = Object.values(enrolledCourseIds).filter(Boolean).length;
+  const effectiveActiveCourses = isAuthenticatedUser
+    ? dashboardStats.courses.active
+    : Math.max(dashboardStats.courses.active, localEnrolledCount);
+  const effectiveDueCourses = isAuthenticatedUser
+    ? dashboardStats.courses.dueThisWeek
+    : localEnrolledCount;
+  const effectiveMonthlyCourseDelta = isAuthenticatedUser
+    ? dashboardStats.courses.monthlyDelta
+    : localEnrolledCount;
+
+  const learningChart = buildLearningChartPaths(dashboardStats.learning.series);
 
   const bgPage = isBright ? '#FFF8F0' : '#111010';
   const cardBg = isBright ? '#FFFFFF' : '#1C1916';
@@ -569,266 +778,21 @@ export default function DashboardPage() {
             >
               <div className="flex-1 pr-[230px]">
                 <h1 className="text-2xl xl:text-3xl font-bold text-white leading-tight mb-2">
-                  Good {getHour()}, Alex!
+                  Good {getHour()}, {userName}!
                 </h1>
                 <p className="text-sm leading-relaxed text-white/85 max-w-[340px]">
-                  You&apos;re on a roll — 3 modules left to hit your weekly goal. Keep it up!
+                  {careerLensReport
+                    ? `Readiness ${careerLensReport.readinessScore}/100 for ${careerLensReport.targetTitle}. Keep closing your top gaps!`
+                    : "You're on a roll — 3 modules left to hit your weekly goal. Keep it up!"}
                 </p>
               </div>
             </div>
           </div>
 
-          {/* ── AI Career Assessment & Roadmap Blueprint ──────────────────────── */}
-          {careerAnalysis ? (
-            <section
-              id="ai-career-blueprint"
-              className="relative rounded-3xl p-6 overflow-hidden transition-all duration-300 shadow-xl border"
-              style={{
-                background: isBright
-                  ? 'linear-gradient(135deg, #FFFFFF 0%, #FFF8F2 60%, #FFF0E6 100%)'
-                  : 'linear-gradient(135deg, #18110B 0%, #130E09 60%, #201309 100%)',
-                borderColor: isBright ? 'rgba(234, 88, 12, 0.25)' : 'rgba(255, 107, 53, 0.25)',
-                boxShadow: cardShadow,
-              }}
-            >
-              {/* Background ambient decorative glow */}
-              <div
-                className="absolute top-0 right-0 w-80 h-80 pointer-events-none rounded-full blur-3xl opacity-20 -z-0"
-                style={{ background: 'radial-gradient(circle, #EA580C 0%, transparent 70%)' }}
-              />
-
-              <div className="relative z-10 space-y-5">
-                {/* Header Row: Level Badge & Future Goal */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4" style={{ borderColor: isBright ? 'rgba(234,88,12,0.15)' : 'rgba(255,107,53,0.15)' }}>
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-[#EA580C]/15 text-[#EA580C] border border-[#EA580C]/30 inline-flex items-center gap-1.5">
-                        <Sparkles className="w-3 h-3 text-[#EA580C]" />
-                        <span>GEMINI AI CAREER BLUEPRINT</span>
-                      </span>
-                      <span className="text-xs font-mono font-bold" style={{ color: textMuted }}>
-                        Target Goal: <span style={{ color: textPrimary }} className="underline decoration-orange-500 font-extrabold">{careerAnalysis.futureGoal}</span>
-                      </span>
-                    </div>
-                    <h2 className="text-xl sm:text-2xl font-black tracking-tight" style={{ color: textPrimary }}>
-                      Skill Gap & Readiness Analysis
-                    </h2>
-                  </div>
-
-                  {/* Level Pill Badge */}
-                  <div className="flex items-center gap-2 self-start sm:self-center">
-                    <div
-                      className="px-4 py-2 rounded-2xl border shadow-sm flex items-center gap-2"
-                      style={{
-                        background:
-                          careerAnalysis.currentLevel === 'Advanced'
-                            ? isBright ? '#FEF3C7' : '#2C1D06'
-                            : careerAnalysis.currentLevel === 'Intermediate'
-                            ? isBright ? '#FFEDD5' : '#291406'
-                            : isBright ? '#ECFDF5' : '#062817',
-                        borderColor:
-                          careerAnalysis.currentLevel === 'Advanced'
-                            ? '#F59E0B'
-                            : careerAnalysis.currentLevel === 'Intermediate'
-                            ? '#EA580C'
-                            : '#10B981',
-                      }}
-                    >
-                      <span className="shrink-0">
-                        {careerAnalysis.currentLevel === 'Advanced' ? (
-                          <Award className="w-5 h-5 text-amber-500" />
-                        ) : careerAnalysis.currentLevel === 'Intermediate' ? (
-                          <Zap className="w-5 h-5 text-orange-500" />
-                        ) : (
-                          <Sprout className="w-5 h-5 text-emerald-500" />
-                        )}
-                      </span>
-                      <div>
-                        <div className="text-[10px] font-mono uppercase font-bold tracking-wider" style={{ color: textMuted }}>
-                          Current Level
-                        </div>
-                        <div
-                          className="text-sm font-black font-mono"
-                          style={{
-                            color:
-                               careerAnalysis.currentLevel === 'Advanced'
-                                ? '#D97706'
-                                : careerAnalysis.currentLevel === 'Intermediate'
-                                ? '#EA580C'
-                                : '#059669',
-                          }}
-                        >
-                          {careerAnalysis.currentLevel} Tier
-                        </div>
-                      </div>
-                    </div>
-
-                    <Link
-                      href="/onboarding"
-                      className="px-3 py-2 rounded-xl text-xs font-mono font-semibold border transition-all hover:scale-105"
-                      style={{
-                        borderColor: isBright ? 'rgba(234,88,12,0.3)' : 'rgba(255,107,53,0.3)',
-                        color: '#EA580C',
-                        background: isBright ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.3)',
-                      }}
-                      title="Update your profile or upload a new resume"
-                    >
-                      Update Profile ↺
-                    </Link>
-                  </div>
-                </div>
-
-                {/* Level Justification & Evaluation Summary */}
-                <div
-                  className="p-4 rounded-2xl border text-xs leading-relaxed"
-                  style={{
-                    background: isBright ? 'rgba(255, 237, 213, 0.4)' : 'rgba(234, 88, 12, 0.06)',
-                    borderColor: isBright ? 'rgba(234, 88, 12, 0.2)' : 'rgba(255, 107, 53, 0.15)',
-                    color: textPrimary,
-                  }}
-                >
-                  <p className="font-semibold">
-                    <span className="text-orange-500 font-bold">Evaluation Summary: </span>
-                    {careerAnalysis.levelExplanation || careerAnalysis.currentProfileEvaluation?.summary}
-                  </p>
-                </div>
-
-                {/* Interactive Tabs for Missing Skills (Prerequisite Gaps) vs Possessed Skills */}
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setActiveGapTab('missing')}
-                      className={`text-xs font-mono font-bold px-3 py-1.5 rounded-xl border transition-all cursor-pointer inline-flex items-center gap-1.5 ${
-                        activeGapTab === 'missing'
-                          ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-sm'
-                          : isBright
-                          ? 'bg-white border-stone-200 text-stone-600 hover:border-orange-300'
-                          : 'bg-[#120b06] border-orange-950/60 text-zinc-400 hover:border-orange-800'
-                      }`}
-                    >
-                      <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
-                      <span>Prerequisite Gaps ({careerAnalysis.prerequisiteGaps?.length || careerAnalysis.missingSkills?.length || 0})</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveGapTab('possessed')}
-                      className={`text-xs font-mono font-bold px-3 py-1.5 rounded-xl border transition-all cursor-pointer inline-flex items-center gap-1.5 ${
-                        activeGapTab === 'possessed'
-                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
-                          : isBright
-                          ? 'bg-white border-stone-200 text-stone-600 hover:border-emerald-300'
-                          : 'bg-[#120b06] border-emerald-950/60 text-zinc-400 hover:border-emerald-800'
-                      }`}
-                    >
-                      <Check className="w-3.5 h-3.5 text-emerald-500" />
-                      <span>Possessed Skills ({careerAnalysis.possessedSkills?.length || 0})</span>
-                    </button>
-                  </div>
-
-                  {activeGapTab === 'missing' ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 animate-in fade-in duration-200">
-                      {(careerAnalysis.prerequisiteGaps && careerAnalysis.prerequisiteGaps.length > 0
-                        ? careerAnalysis.prerequisiteGaps
-                        : (careerAnalysis.missingSkills || []).map((s) => ({
-                            skill: s,
-                            impact: 'Required prerequisite to achieve target career role.',
-                            urgency: 'High' as const,
-                          }))
-                      ).map((gap, idx) => (
-                        <div
-                          key={idx}
-                          className="p-3.5 rounded-2xl border transition-all hover:scale-[1.01]"
-                          style={{
-                            background: cardBg,
-                            borderColor:
-                              gap.urgency === 'High'
-                                ? 'rgba(239, 68, 68, 0.35)'
-                                : gap.urgency === 'Medium'
-                                ? 'rgba(245, 158, 11, 0.35)'
-                                : 'rgba(59, 130, 246, 0.35)',
-                          }}
-                        >
-                          <div className="flex items-center justify-between mb-1.5">
-                            <span className="text-xs font-bold font-mono" style={{ color: textPrimary }}>
-                              {gap.skill}
-                            </span>
-                            <span
-                              className={`text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded-full border ${
-                                gap.urgency === 'High'
-                                  ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
-                                  : gap.urgency === 'Medium'
-                                  ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-                                  : 'bg-blue-500/15 text-blue-400 border-blue-500/30'
-                              }`}
-                            >
-                              {gap.urgency} Gap
-                            </span>
-                          </div>
-                          <p className="text-[11px] leading-relaxed" style={{ color: textMuted }}>
-                            {gap.impact}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="flex flex-wrap gap-2 p-3 rounded-2xl border animate-in fade-in duration-200" style={{ background: cardBg, borderColor: cardBorder }}>
-                      {careerAnalysis.possessedSkills?.map((skill, idx) => (
-                        <span
-                          key={idx}
-                          className="text-xs font-mono font-semibold px-3 py-1 rounded-xl border flex items-center gap-1.5"
-                          style={{
-                            background: isBright ? '#ECFDF5' : 'rgba(16, 185, 129, 0.1)',
-                            color: isBright ? '#065F46' : '#34D399',
-                            borderColor: isBright ? '#A7F3D0' : 'rgba(16, 185, 129, 0.3)',
-                          }}
-                        >
-                          <Check className="w-3.5 h-3.5 text-emerald-500 font-bold" />
-                          <span>{skill}</span>
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </section>
-          ) : (
-            <div
-              className="p-5 rounded-3xl border flex flex-col sm:flex-row items-center justify-between gap-4 transition-all"
-              style={{
-                background: isBright
-                  ? 'linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 100%)'
-                  : 'linear-gradient(135deg, #1C130D 0%, #140E0A 100%)',
-                borderColor: isBright ? '#FDBA74' : 'rgba(234, 88, 12, 0.3)',
-                boxShadow: cardShadow,
-              }}
-            >
-              <div className="flex items-center gap-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-orange-500/20 border border-orange-500/30 flex items-center justify-center shrink-0">
-                  <Target className="w-6 h-6 text-orange-500" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-black" style={{ color: textPrimary }}>
-                    Unlock Your AI Career Blueprint & Course Recommendations
-                  </h3>
-                  <p className="text-xs" style={{ color: textMuted }}>
-                    Paste your LinkedIn profile and CV to get Gemini-powered gap analysis and 3-4 targeted courses.
-                  </p>
-                </div>
-              </div>
-              <Link
-                href="/onboarding"
-                className="px-5 py-2.5 rounded-xl font-bold font-mono text-xs text-white bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 shadow-md shadow-orange-500/20 whitespace-nowrap transition-all active:scale-95"
-              >
-                Complete Onboarding →
-              </Link>
-            </div>
-          )}
-
           {/* ── 2. Bento Stats Grid (Layout matching User Reference Image 1) ────────────── */}
           <section id="quick-stats">
             <div className="grid grid-cols-12 gap-4">
-              
+
               {/* ── Card 1: Courses In Progress (Yellow / Amber Theme - Top Left) ── */}
               <div
                 id="stats-card-courses"
@@ -850,21 +814,29 @@ export default function DashboardPage() {
                 {/* Header Title */}
                 <h3 className="text-base font-extrabold tracking-tight mb-3 flex items-center justify-between" style={{ color: isBright ? '#78350F' : '#FBBF24' }}>
                   <span>Courses In Progress:</span>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30">+1 this month</span>
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                    +{effectiveMonthlyCourseDelta} this month
+                  </span>
                 </h3>
 
                 {/* Sub-Metrics Columns with Underline Accents */}
                 <div className="grid grid-cols-3 gap-2 mb-4 text-left">
                   <div className="pb-1.5 border-b-2 border-amber-500/60">
-                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#78350F' : '#FDE68A' }}>4 <span className="text-xs font-semibold">courses</span></p>
+                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#78350F' : '#FDE68A' }}>
+                      {effectiveActiveCourses} <span className="text-xs font-semibold">courses</span>
+                    </p>
                     <p className="text-[10px] uppercase font-bold tracking-wider opacity-70 mt-0.5">Active</p>
                   </div>
                   <div className="pb-1.5 border-b-2 border-amber-500/30">
-                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#92400E' : '#F59E0B' }}>2 <span className="text-xs font-semibold">due</span></p>
+                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#92400E' : '#F59E0B' }}>
+                      {effectiveDueCourses} <span className="text-xs font-semibold">due</span>
+                    </p>
                     <p className="text-[10px] uppercase font-bold tracking-wider opacity-70 mt-0.5">This Week</p>
                   </div>
                   <div className="pb-1.5 border-b-2 border-amber-500/60">
-                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#451A03' : '#FBBF24' }}>1 <span className="text-xs font-semibold">done</span></p>
+                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#451A03' : '#FBBF24' }}>
+                      {dashboardStats.courses.completed} <span className="text-xs font-semibold">done</span>
+                    </p>
                     <p className="text-[10px] uppercase font-bold tracking-wider opacity-70 mt-0.5">Completed</p>
                   </div>
                 </div>
@@ -872,33 +844,26 @@ export default function DashboardPage() {
                 {/* Bar Chart Graphics & Time Labels */}
                 <div className="pt-2">
                   <div className="h-16 flex items-end justify-between gap-1 px-1">
-                    {[
-                      { h: '45%', active: false },
-                      { h: '65%', active: false },
-                      { h: '25%', active: true },
-                      { h: '85%', active: false },
-                      { h: '35%', active: false },
-                      { h: '95%', active: true },
-                      { h: '55%', active: false },
-                      { h: '40%', active: false },
-                      { h: '70%', active: false },
-                    ].map((bar, idx) => (
-                      <div
-                        key={idx}
-                        className="flex-1 rounded-full transition-all duration-300 group-hover:scale-y-105"
-                        style={{
-                          height: bar.h,
-                          background: bar.active
-                            ? (isBright ? '#78350F' : '#FBBF24')
-                            : (isBright ? 'rgba(217, 119, 6, 0.25)' : 'rgba(245, 158, 11, 0.2)'),
-                          boxShadow: bar.active ? '0 0 10px rgba(251, 191, 36, 0.5)' : undefined,
-                        }}
-                      />
-                    ))}
+                    {dashboardStats.courses.activityBars.map((heightPct, idx) => {
+                      const isPeak = heightPct >= 65 && effectiveActiveCourses + dashboardStats.courses.completed > 0;
+                      return (
+                        <div
+                          key={idx}
+                          className="flex-1 rounded-full transition-all duration-300 group-hover:scale-y-105"
+                          style={{
+                            height: `${heightPct}%`,
+                            background: isPeak
+                              ? (isBright ? '#78350F' : '#FBBF24')
+                              : (isBright ? 'rgba(217, 119, 6, 0.25)' : 'rgba(245, 158, 11, 0.2)'),
+                            boxShadow: isPeak ? '0 0 10px rgba(251, 191, 36, 0.5)' : undefined,
+                          }}
+                        />
+                      );
+                    })}
                   </div>
                   <div className="flex justify-between text-[10px] opacity-60 font-mono mt-1.5 px-0.5">
-                    <span>07:30 p.m.</span>
-                    <span>12:00 p.m.</span>
+                    <span>7d ago</span>
+                    <span>Today</span>
                   </div>
                 </div>
               </div>
@@ -926,21 +891,32 @@ export default function DashboardPage() {
                 {/* Header Title */}
                 <h3 className="text-base font-extrabold tracking-tight mb-3 flex items-center justify-between" style={{ color: isBright ? '#9D174D' : '#F472B6' }}>
                   <span>Learning Summary & Hours:</span>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-300 border border-pink-500/30">+3.2h vs last week</span>
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-300 border border-pink-500/30">
+                    {dashboardStats.learning.weeklyDeltaHours >= 0
+                      ? `+${dashboardStats.learning.weeklyDeltaHours}h`
+                      : `${dashboardStats.learning.weeklyDeltaHours}h`}{' '}
+                    vs last week
+                  </span>
                 </h3>
 
                 {/* Sub-Metrics Columns */}
                 <div className="grid grid-cols-3 gap-2 mb-3 text-left">
                   <div>
-                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#831843' : '#FCE7F3' }}>12.5h</p>
-                    <p className="text-[10px] uppercase font-bold tracking-wider opacity-70 mt-0.5">AVERAGE</p>
+                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#831843' : '#FCE7F3' }}>
+                      {dashboardStats.learning.weeklyAverageHours}h
+                    </p>
+                    <p className="text-[10px] uppercase font-bold tracking-wider opacity-70 mt-0.5">THIS WEEK</p>
                   </div>
                   <div>
-                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#9D174D' : '#F472B6' }}>3.2h</p>
+                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#9D174D' : '#F472B6' }}>
+                      {dashboardStats.learning.todayHours}h
+                    </p>
                     <p className="text-[10px] uppercase font-bold tracking-wider opacity-70 mt-0.5">TODAY</p>
                   </div>
                   <div>
-                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#BE185D' : '#F472B6' }}>01:30h</p>
+                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#BE185D' : '#F472B6' }}>
+                      {dashboardStats.learning.peakSessionFormatted}
+                    </p>
                     <p className="text-[10px] uppercase font-bold tracking-wider opacity-70 mt-0.5">PEAK SESSION</p>
                   </div>
                 </div>
@@ -955,30 +931,49 @@ export default function DashboardPage() {
                       </linearGradient>
                     </defs>
                     <path
-                      d="M 0 45 C 30 40, 50 50, 80 48 C 110 46, 130 20, 160 30 C 180 38, 200 12, 220 10 C 235 25, 250 40, 280 42 C 310 44, 330 35, 350 38 L 350 70 L 0 70 Z"
+                      d={learningChart.areaPath}
                       fill="url(#pink-chart-grad)"
                     />
                     <path
-                      d="M 0 45 C 30 40, 50 50, 80 48 C 110 46, 130 20, 160 30 C 180 38, 200 12, 220 10 C 235 25, 250 40, 280 42 C 310 44, 330 35, 350 38"
+                      d={learningChart.linePath}
                       fill="none"
                       stroke={isBright ? '#BE185D' : '#F472B6'}
                       strokeWidth="3"
                       strokeLinecap="round"
                     />
-                    {/* Peak Dot & Dashed Guide Line at 12:00 */}
-                    <line x1="220" y1="10" x2="220" y2="70" stroke={isBright ? '#BE185D' : '#F472B6'} strokeDasharray="3 3" opacity="0.6" strokeWidth="1.5" />
-                    <circle cx="220" cy="10" r="4.5" fill={isBright ? '#831843' : '#FFF8F0'} stroke={isBright ? '#BE185D' : '#F472B6'} strokeWidth="2.5" />
+                    {learningChart.peakPoint && (
+                      <>
+                        <line
+                          x1={learningChart.peakPoint.x}
+                          y1={learningChart.peakPoint.y}
+                          x2={learningChart.peakPoint.x}
+                          y2="70"
+                          stroke={isBright ? '#BE185D' : '#F472B6'}
+                          strokeDasharray="3 3"
+                          opacity="0.6"
+                          strokeWidth="1.5"
+                        />
+                        <circle
+                          cx={learningChart.peakPoint.x}
+                          cy={learningChart.peakPoint.y}
+                          r="4.5"
+                          fill={isBright ? '#831843' : '#FFF8F0'}
+                          stroke={isBright ? '#BE185D' : '#F472B6'}
+                          strokeWidth="2.5"
+                        />
+                      </>
+                    )}
                   </svg>
 
-                  {/* Time X-Axis */}
+                  {/* Day X-Axis */}
                   <div className="flex justify-between text-[10px] opacity-60 font-mono mt-0.5 px-1">
-                    <span>10:30</span>
-                    <span>11:00</span>
-                    <span>11:30</span>
-                    <span className="font-bold underline text-pink-400">12:00</span>
-                    <span>12:30</span>
-                    <span>13:00</span>
-                    <span>13:30</span>
+                    <span>-6d</span>
+                    <span>-5d</span>
+                    <span>-4d</span>
+                    <span>-3d</span>
+                    <span>-2d</span>
+                    <span>-1d</span>
+                    <span className="font-bold underline text-pink-400">Today</span>
                   </div>
                 </div>
               </div>
@@ -1006,21 +1001,29 @@ export default function DashboardPage() {
                 {/* Header Title */}
                 <h3 className="text-base font-extrabold tracking-tight mb-3 flex items-center justify-between" style={{ color: isBright ? '#065F46' : '#34D399' }}>
                   <span>By Condition & Skill Gaps:</span>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">39% Complete</span>
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                    {dashboardStats.skillGaps.completionPercent}% Complete
+                  </span>
                 </h3>
 
                 {/* Sub-Metrics Columns */}
                 <div className="grid grid-cols-3 gap-2 text-left">
                   <div>
-                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#064E3B' : '#A7F3D0' }}>7 <span className="text-xs font-semibold">gaps</span></p>
+                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#064E3B' : '#A7F3D0' }}>
+                      {dashboardStats.skillGaps.closed} <span className="text-xs font-semibold">gaps</span>
+                    </p>
                     <p className="text-[10px] uppercase font-bold tracking-wider opacity-70 mt-0.5">CLOSED</p>
                   </div>
                   <div>
-                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#065F46' : '#34D399' }}>5 <span className="text-xs font-semibold">skills</span></p>
+                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#065F46' : '#34D399' }}>
+                      {dashboardStats.skillGaps.inReview} <span className="text-xs font-semibold">skills</span>
+                    </p>
                     <p className="text-[10px] uppercase font-bold tracking-wider opacity-70 mt-0.5">IN REVIEW</p>
                   </div>
                   <div>
-                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#047857' : '#10B981' }}>6 <span className="text-xs font-semibold">left</span></p>
+                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#047857' : '#10B981' }}>
+                      {dashboardStats.skillGaps.remaining} <span className="text-xs font-semibold">left</span>
+                    </p>
                     <p className="text-[10px] uppercase font-bold tracking-wider opacity-70 mt-0.5">REMAINING</p>
                   </div>
                 </div>
@@ -1049,21 +1052,32 @@ export default function DashboardPage() {
                 {/* Header Title */}
                 <h3 className="text-base font-extrabold tracking-tight mb-3 flex items-center justify-between" style={{ color: isBright ? '#1E40AF' : '#818CF8' }}>
                   <span>Quiz Performance & Sessions:</span>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">+5% this month</span>
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                    {dashboardStats.quizzes.monthlyDeltaPercent >= 0
+                      ? `+${dashboardStats.quizzes.monthlyDeltaPercent}%`
+                      : `${dashboardStats.quizzes.monthlyDeltaPercent}%`}{' '}
+                    this month
+                  </span>
                 </h3>
 
                 {/* Sub-Metrics Columns */}
                 <div className="grid grid-cols-3 gap-2 text-left">
                   <div>
-                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#1E3A8A' : '#C7D2FE' }}>87%</p>
+                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#1E3A8A' : '#C7D2FE' }}>
+                      {dashboardStats.quizzes.avgScore}%
+                    </p>
                     <p className="text-[10px] uppercase font-bold tracking-wider opacity-70 mt-0.5">AVG SCORE</p>
                   </div>
                   <div>
-                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#1E40AF' : '#818CF8' }}>14</p>
+                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#1E40AF' : '#818CF8' }}>
+                      {dashboardStats.quizzes.totalQuizzes}
+                    </p>
                     <p className="text-[10px] uppercase font-bold tracking-wider opacity-70 mt-0.5">QUIZZES</p>
                   </div>
                   <div>
-                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#2563EB' : '#A5B4FC' }}>00:24m</p>
+                    <p className="text-xl xl:text-2xl font-black" style={{ color: isBright ? '#2563EB' : '#A5B4FC' }}>
+                      {dashboardStats.quizzes.avgSpeedFormatted}
+                    </p>
                     <p className="text-[10px] uppercase font-bold tracking-wider opacity-70 mt-0.5">AVG SPEED</p>
                   </div>
                 </div>
@@ -1075,84 +1089,119 @@ export default function DashboardPage() {
           {/* ── 3. Continue Learning ──────────────────────────────────────── */}
           <section id="continue-learning">
             <p style={sectionLabelStyle}>Continue Learning</p>
-            <div
-              className="rounded-2xl p-5 transition-all duration-200 hover:scale-[1.005] cursor-pointer"
-              style={{ background: cardBg, border: `1px solid ${cardBorder}`, boxShadow: cardShadow }}
-            >
-              <div className="flex gap-4 items-start">
-                {/* Thumbnail */}
-                <div
-                  className="w-24 h-20 rounded-xl flex-shrink-0 flex items-center justify-center relative overflow-hidden"
-                  style={{ background: 'linear-gradient(135deg, #1a2a3a, #0f1c2a)' }}
-                >
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="text-center">
-                      <Cpu className="w-8 h-8 text-blue-300 mx-auto mb-1" />
-                      <div className="text-xs font-bold text-blue-300">NODE.JS</div>
+            {activeContinueCourse ? (
+              <div
+                className="rounded-2xl p-5 transition-all duration-200 hover:scale-[1.005]"
+                style={{ background: cardBg, border: `1px solid ${cardBorder}`, boxShadow: cardShadow }}
+              >
+                <div className="flex gap-4 items-start">
+                  {/* Thumbnail */}
+                  <div
+                    className="w-24 h-20 rounded-xl flex-shrink-0 flex items-center justify-center relative overflow-hidden"
+                    style={{ background: 'linear-gradient(135deg, #1a2a3a, #0f1c2a)' }}
+                  >
+                    <div className="text-center px-2">
+                      <Cpu className="w-7 h-7 text-orange-400 mx-auto mb-1" />
+                      <div className="text-[10px] font-bold text-orange-300 uppercase truncate max-w-[80px]">
+                        {activeContinueCourse.category}
+                      </div>
                     </div>
                   </div>
-                  {/* Play button overlay */}
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 hover:opacity-100 transition-opacity">
-                    <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: '#FF6B35' }}>
-                      <svg viewBox="0 0 24 24" fill="white" className="w-5 h-5 ml-0.5">
-                        <polygon points="5 3 19 12 5 21 5 3" />
-                      </svg>
-                    </div>
-                  </div>
-                </div>
 
-                {/* Content */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span
-                        className="text-xs font-medium px-2 py-0.5 rounded-full"
-                        style={{ background: 'rgba(255,107,53,0.1)', color: '#FF6B35', border: '1px solid rgba(255,107,53,0.2)' }}
+                  {/* Content */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span
+                          className="text-xs font-medium px-2 py-0.5 rounded-full"
+                          style={{ background: 'rgba(255,107,53,0.1)', color: '#FF6B35', border: '1px solid rgba(255,107,53,0.2)' }}
+                        >
+                          {activeContinueCourse.title}
+                        </span>
+                        <h3 className="mt-1.5 text-base font-bold" style={{ color: textPrimary }}>
+                          {activeContinueCourse.moduleTitle}
+                        </h3>
+                        <p className="text-sm mt-0.5 line-clamp-2" style={{ color: textMuted }}>
+                          {activeContinueCourse.description}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Progress */}
+                    <div className="mt-3">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-xs" style={{ color: textMuted }}>Progress</span>
+                        <span className="text-xs font-bold" style={{ color: '#FF6B35' }}>
+                          {activeContinueCourse.progress}%
+                        </span>
+                      </div>
+                      <ProgressBar value={activeContinueCourse.progress} color="#FF6B35" height={6} />
+                      <div className="flex items-center justify-between mt-1.5">
+                        <span className="text-xs" style={{ color: textSub }}>
+                          {activeContinueCourse.remainingMinutes} / {activeContinueCourse.totalMinutes} mins remaining
+                        </span>
+                        <span className="text-xs" style={{ color: textSub }}>
+                          Module {Math.min(activeContinueCourse.totalModules, activeContinueCourse.completedModules + 1)} of {activeContinueCourse.totalModules}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Resume button */}
+                    <div className="mt-3">
+                      <Link
+                        id="btn-resume-learning"
+                        href={activeContinueCourse.href}
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 hover:scale-[1.03] hover:-translate-y-0.5"
+                        style={{
+                          background: 'linear-gradient(135deg, #FF6B35, #E85D2C)',
+                          color: '#fff',
+                          boxShadow: '0 4px 14px rgba(255,107,53,0.35)',
+                        }}
                       >
-                        Full-Stack Web Development
-                      </span>
-                      <h3 className="mt-1.5 text-base font-bold" style={{ color: textPrimary }}>
-                        Module 5: REST API Design Patterns & Best Practices
-                      </h3>
-                      <p className="text-sm mt-0.5" style={{ color: textMuted }}>
-                        Authentication, rate limiting, versioning strategies
-                      </p>
+                        <svg viewBox="0 0 24 24" fill="white" className="w-4 h-4 ml-0.5">
+                          <polygon points="5 3 19 12 5 21 5 3" />
+                        </svg>
+                        {activeContinueCourse.progress > 0 ? 'Resume Learning' : 'Start Module'}
+                      </Link>
                     </div>
-                  </div>
-
-                  {/* Progress */}
-                  <div className="mt-3">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-xs" style={{ color: textMuted }}>Progress</span>
-                      <span className="text-xs font-bold" style={{ color: '#FF6B35' }}>68%</span>
-                    </div>
-                    <ProgressBar value={68} color="#FF6B35" height={6} />
-                    <div className="flex items-center justify-between mt-1.5">
-                      <span className="text-xs" style={{ color: textSub }}>34 / 50 mins remaining</span>
-                      <span className="text-xs" style={{ color: textSub }}>Module 5 of 8</span>
-                    </div>
-                  </div>
-
-                  {/* Resume button */}
-                  <div className="mt-3">
-                    <button
-                      id="btn-resume-learning"
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 hover:scale-[1.03] hover:-translate-y-0.5"
-                      style={{
-                        background: 'linear-gradient(135deg, #FF6B35, #E85D2C)',
-                        color: '#fff',
-                        boxShadow: '0 4px 14px rgba(255,107,53,0.35)',
-                      }}
-                    >
-                      <svg viewBox="0 0 24 24" fill="white" className="w-4 h-4 ml-0.5">
-                        <polygon points="5 3 19 12 5 21 5 3" />
-                      </svg>
-                      Resume Learning
-                    </button>
                   </div>
                 </div>
               </div>
-            </div>
+            ) : (
+              <div
+                className="rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                style={{ background: cardBg, border: `1px solid ${cardBorder}`, boxShadow: cardShadow }}
+              >
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 bg-orange-500/10 border border-orange-500/20">
+                    <Cpu className="w-6 h-6 text-orange-500" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold" style={{ color: textPrimary }}>
+                      No courses in progress yet
+                    </h3>
+                    <p className="text-xs mt-0.5" style={{ color: textMuted }}>
+                      Start a recommended course below or complete onboarding to generate your personalized roadmap.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Link
+                    href="/onboarding"
+                    className="px-4 py-2 rounded-xl text-xs font-semibold border border-orange-500/30 text-[#FF6B35] hover:bg-orange-500/10 transition-all"
+                  >
+                    Run Diagnostic
+                  </Link>
+                  <Link
+                    href="/dashboard/courses"
+                    className="px-4 py-2 rounded-xl text-xs font-semibold text-white transition-all hover:brightness-110"
+                    style={{ background: 'linear-gradient(135deg, #FF6B35, #E85D2C)' }}
+                  >
+                    Browse Courses →
+                  </Link>
+                </div>
+              </div>
+            )}
           </section>
 
 
@@ -1218,27 +1267,51 @@ export default function DashboardPage() {
               <div>
                 <span className="text-[10px] font-extrabold tracking-wider px-2.5 py-0.5 rounded-full bg-[#FF6B35]/15 text-[#FF6B35] border border-[#FF6B35]/25 uppercase inline-flex items-center gap-1">
                   <Sparkles className="w-3 h-3 text-orange-500" />
-                  <span>{careerAnalysis ? 'TAILORED FOR YOUR GAPS' : 'FEATURED FOR YOU'}</span>
+                  <span>
+                    {careerLensReport
+                      ? 'CAREERLENS MMR 30/60/90 RECOMMENDATIONS'
+                      : careerAnalysis
+                        ? 'TAILORED FOR YOUR GAPS'
+                        : 'FEATURED FOR YOU'}
+                  </span>
                 </span>
                 <h2 className="text-xl font-black tracking-tight mt-1 mb-0" style={{ color: textPrimary }}>
-                  {careerAnalysis ? 'AI Targeted Course Recommendations' : 'Recommended For You'}
+                  {careerLensReport
+                    ? 'Gap-Closing Action Plan Courses'
+                    : careerAnalysis
+                      ? 'AI Targeted Course Recommendations'
+                      : 'Recommended For You'}
                 </h2>
               </div>
-              <a
-                href="#"
+              <Link
+                href="/dashboard/courses"
                 className="text-xs font-semibold px-3 py-1.5 rounded-full border border-[#FF6B35]/30 text-[#FF6B35] bg-[#FF6B35]/10 hover:bg-[#FF6B35] hover:text-white transition-all duration-200"
               >
                 See all →
-              </a>
+              </Link>
             </div>
 
             {/* Nested Cards Grid / Scroll */}
             <div className="relative z-10 flex gap-4 overflow-x-auto pb-2 pt-1" style={{ scrollbarWidth: 'none' }}>
-              {(careerAnalysis?.targetedCourseRecommendations && careerAnalysis.targetedCourseRecommendations.length > 0
-                ? careerAnalysis.targetedCourseRecommendations
-                : recommendedCourses
+              {(careerLensReport
+                ? [...careerLensReport.plan.days30, ...careerLensReport.plan.days60, ...careerLensReport.plan.days90].map((item) => ({
+                  id: item.resource.id,
+                  title: item.resource.title,
+                  level: item.resource.level,
+                  category: `${item.horizon.toUpperCase()} · ${item.resource.category}`,
+                  duration: `${item.estimatedHours}h`,
+                  reason: `Closes: ${item.gapCoverage.join(', ')}`,
+                  keyTopics: item.gapCoverage,
+                  matchScore: Math.round(item.relevanceScore * 100),
+                  bannerBg: item.resource.bannerBg,
+                }))
+                : careerAnalysis?.targetedCourseRecommendations && careerAnalysis.targetedCourseRecommendations.length > 0
+                  ? careerAnalysis.targetedCourseRecommendations
+                  : recommendedCourses
               ).map((course: any) => {
-                const isGemini = !!careerAnalysis?.targetedCourseRecommendations?.some((c) => c.id === course.id);
+                const isGemini =
+                  Boolean(careerLensReport) ||
+                  !!careerAnalysis?.targetedCourseRecommendations?.some((c) => c.id === course.id);
                 const isEnrolled = !!enrolledCourseIds[course.id];
 
                 return (
@@ -1353,20 +1426,24 @@ export default function DashboardPage() {
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          toggleEnrollCourse(course.id);
+                          toggleEnrollCourse({
+                            id: course.id,
+                            title: course.title,
+                            category: course.category,
+                            reason: course.reason,
+                          });
                         }}
-                        className={`w-full py-2 rounded-full text-xs font-bold transition-all duration-200 border flex items-center justify-center gap-1.5 shadow-sm cursor-pointer ${
-                          isEnrolled
-                            ? 'bg-emerald-600 text-white border-emerald-600 shadow-md'
-                            : 'hover:bg-[#FF6B35] hover:text-white hover:border-[#FF6B35]'
-                        }`}
+                        className={`w-full py-2 rounded-full text-xs font-bold transition-all duration-200 border flex items-center justify-center gap-1.5 shadow-sm cursor-pointer ${isEnrolled
+                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-md'
+                          : 'hover:bg-[#FF6B35] hover:text-white hover:border-[#FF6B35]'
+                          }`}
                         style={
                           !isEnrolled
                             ? {
-                                borderColor: isBright ? 'rgba(234,88,12,0.35)' : 'rgba(255,107,53,0.35)',
-                                color: '#FF6B35',
-                                background: isBright ? 'rgba(255,107,53,0.04)' : 'rgba(255,107,53,0.08)',
-                              }
+                              borderColor: isBright ? 'rgba(234,88,12,0.35)' : 'rgba(255,107,53,0.35)',
+                              color: '#FF6B35',
+                              background: isBright ? 'rgba(255,107,53,0.04)' : 'rgba(255,107,53,0.08)',
+                            }
                             : undefined
                         }
                       >
@@ -1458,7 +1535,7 @@ export default function DashboardPage() {
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/25">
-                  4 Active Pathways
+                  {activeContinueCourse || careerLensReport ? 1 : 0} Active Pathways
                 </span>
                 <button
                   id="btn-toggle-journeys"
@@ -1488,79 +1565,167 @@ export default function DashboardPage() {
                 opacity: journeysExpanded ? 1 : 0,
               }}
             >
-              {/* Journey Cards Grid (2 per row) */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-                {learningJourneys.map((j) => (
-                  <div
-                    key={j.id}
-                    id={`journey-${j.id}`}
+              {activeContinueCourse || careerLensReport ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                  <Link
+                    href={
+                      activeContinueCourse?.href ||
+                      (careerLensReport?.journeyId
+                        ? `/dashboard/journeys/${careerLensReport.journeyId}`
+                        : '/dashboard/journeys')
+                    }
                     className="rounded-3xl p-4.5 transition-all duration-300 hover:scale-[1.02] hover:-translate-y-1 cursor-pointer shadow-lg group flex flex-col justify-between"
                     style={{
                       background: isBright
-                        ? `linear-gradient(135deg, ${j.gradientLight[0]}, ${j.gradientLight[1]})`
-                        : `linear-gradient(135deg, ${j.gradientDark[0]}, ${j.gradientDark[1]})`,
-                      color: j.textColor,
-                      border: `1px solid ${j.borderColor}`,
+                        ? 'linear-gradient(135deg, #0284C7, #0369A1)'
+                        : 'linear-gradient(135deg, #0284C7, #075985)',
+                      color: '#FFFFFF',
+                      border: '1px solid rgba(255,255,255,0.2)',
                       boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
                     }}
                   >
-                    {/* Top Row: Isometric Icon + Title/Subtitle + Right White Rounded Box */}
                     <div className="flex items-start justify-between gap-3">
-                      {/* Left Isometric Icon */}
                       <div className="w-11 h-11 relative flex-shrink-0 flex items-center justify-center">
-                        <JourneyIsometricIcon type={j.id} />
+                        <JourneyIsometricIcon type="j1" />
                       </div>
-
-                      {/* Middle: Course Name & Subtitle */}
                       <div className="flex-1 min-w-0 pr-1">
                         <h3 className="text-sm font-black leading-tight tracking-tight text-white drop-shadow-sm group-hover:underline">
-                          {j.name}
+                          {activeContinueCourse?.title || `${careerLensReport?.targetTitle} 30/60/90 Roadmap`}
                         </h3>
                         <p className="text-[11px] mt-1 font-medium text-white/80 line-clamp-1">
-                          {j.subtitle}
+                          {activeContinueCourse?.moduleTitle || careerLensReport?.fieldOfInterest}
                         </p>
                       </div>
-
-                      {/* Right: Small White Box with Module Completed Count */}
                       <div className="flex flex-col items-center flex-shrink-0">
                         <div className="w-12 h-12 rounded-xl bg-white shadow-lg flex flex-col items-center justify-center text-slate-900 p-0.5">
                           <span className="text-sm font-black leading-none text-[#0F172A]">
-                            {j.done}<span className="text-[9px] font-bold opacity-60">/{j.modules}</span>
+                            {activeContinueCourse?.completedModules ?? 0}
+                            <span className="text-[9px] font-bold opacity-60">
+                              /{activeContinueCourse?.totalModules ??
+                                (careerLensReport
+                                  ? careerLensReport.plan.days30.length +
+                                    careerLensReport.plan.days60.length +
+                                    careerLensReport.plan.days90.length
+                                  : 0)}
+                            </span>
                           </span>
                           <span className="text-[7.5px] font-black uppercase tracking-wider text-slate-500 mt-0.5">
                             Modules
                           </span>
                         </div>
                         <span className="text-[8px] font-extrabold mt-1 text-white/80 uppercase tracking-wider">
-                          {j.status === 'active' ? 'Enrolled' : 'New Track'}
+                          Enrolled
                         </span>
                       </div>
                     </div>
 
-                    {/* Bottom Row: Graph Bar with percentage right beside + Enroll Link */}
                     <div className="mt-4 pt-1 flex items-center justify-between gap-3">
-                      {/* Graph Bar + Percentage */}
                       <div className="flex-1 flex items-center gap-2">
                         <div className="flex-1 h-1.5 rounded-full overflow-hidden bg-white/30 backdrop-blur-sm p-[1px]">
                           <div
                             className="h-full rounded-full transition-all duration-700 bg-white shadow-sm"
-                            style={{ width: `${j.progress}%` }}
+                            style={{ width: `${activeContinueCourse?.progress ?? 0}%` }}
                           />
                         </div>
                         <span className="text-[11px] font-black text-white min-w-[28px]">
-                          {j.progress}%
+                          {activeContinueCourse?.progress ?? 0}%
                         </span>
                       </div>
-
-                      {/* Action Link */}
                       <div className="flex items-center gap-1 text-[11px] font-extrabold text-white transition-transform group-hover:translate-x-1">
                         <span>Continue</span>
                         <span>→</span>
                       </div>
                     </div>
+                  </Link>
+                </div>
+              ) : (
+                <div
+                  className="rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  style={{ background: cardBg, border: `1px solid ${cardBorder}` }}
+                >
+                  <div>
+                    <p className="text-sm font-bold" style={{ color: textPrimary }}>
+                      No active learning journeys yet
+                    </p>
+                    <p className="text-xs mt-0.5" style={{ color: textMuted }}>
+                      Complete CareerLens onboarding or explore available career pathways to start your first track.
+                    </p>
                   </div>
-                ))}
-              </div>
+                  <Link
+                    href="/onboarding"
+                    className="px-4 py-2 rounded-xl text-xs font-bold text-white shrink-0"
+                    style={{ background: 'linear-gradient(135deg, #FF6B35, #E85D2C)' }}
+                  >
+                    Start Onboarding →
+                  </Link>
+                </div>
+              )}
+
+              {!(activeContinueCourse || careerLensReport) && (
+                <div className="space-y-2.5 pt-2">
+                  <p className="text-[11px] font-mono font-bold uppercase tracking-wider" style={{ color: textMuted }}>
+                    Recommended Career Pathways (Not Started)
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {learningJourneys.map((j) => (
+                      <Link
+                        key={j.id}
+                        href="/dashboard/journeys"
+                        id={`journey-${j.id}`}
+                        className="rounded-3xl p-4.5 transition-all duration-300 hover:scale-[1.02] hover:-translate-y-1 cursor-pointer shadow-lg group flex flex-col justify-between"
+                        style={{
+                          background: isBright
+                            ? `linear-gradient(135deg, ${j.gradientLight[0]}, ${j.gradientLight[1]})`
+                            : `linear-gradient(135deg, ${j.gradientDark[0]}, ${j.gradientDark[1]})`,
+                          color: j.textColor,
+                          border: `1px solid ${j.borderColor}`,
+                          boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+                        }}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="w-11 h-11 relative flex-shrink-0 flex items-center justify-center">
+                            <JourneyIsometricIcon type={j.id} />
+                          </div>
+                          <div className="flex-1 min-w-0 pr-1">
+                            <h3 className="text-sm font-black leading-tight tracking-tight text-white drop-shadow-sm group-hover:underline">
+                              {j.name}
+                            </h3>
+                            <p className="text-[11px] mt-1 font-medium text-white/80 line-clamp-1">
+                              {j.subtitle}
+                            </p>
+                          </div>
+                          <div className="flex flex-col items-center flex-shrink-0">
+                            <div className="w-12 h-12 rounded-xl bg-white shadow-lg flex flex-col items-center justify-center text-slate-900 p-0.5">
+                              <span className="text-sm font-black leading-none text-[#0F172A]">
+                                0<span className="text-[9px] font-bold opacity-60">/{j.modules}</span>
+                              </span>
+                              <span className="text-[7.5px] font-black uppercase tracking-wider text-slate-500 mt-0.5">
+                                Modules
+                              </span>
+                            </div>
+                            <span className="text-[8px] font-extrabold mt-1 text-white/80 uppercase tracking-wider">
+                              Recommended
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="mt-4 pt-1 flex items-center justify-between gap-3">
+                          <div className="flex-1 flex items-center gap-2">
+                            <div className="flex-1 h-1.5 rounded-full overflow-hidden bg-white/30 backdrop-blur-sm p-[1px]">
+                              <div className="h-full rounded-full bg-white shadow-sm" style={{ width: '0%' }} />
+                            </div>
+                            <span className="text-[11px] font-black text-white min-w-[28px]">0%</span>
+                          </div>
+                          <div className="flex items-center gap-1 text-[11px] font-extrabold text-white transition-transform group-hover:translate-x-1">
+                            <span>Explore</span>
+                            <span>→</span>
+                          </div>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Bottom Footer Bar */}
               <div
@@ -1573,7 +1738,12 @@ export default function DashboardPage() {
               >
                 <span className="text-xs font-medium inline-flex items-center gap-1.5" style={{ color: textMuted }}>
                   <Zap className="w-3.5 h-3.5 text-orange-400" />
-                  <span><strong style={{ color: textPrimary }}>4 active journeys</strong> · 32 total modules completed</span>
+                  <span>
+                    <strong style={{ color: textPrimary }}>
+                      {activeContinueCourse || careerLensReport ? 1 : 0} active journey
+                    </strong>{' '}
+                    · {activeContinueCourse?.completedModules ?? 0} total modules completed
+                  </span>
                 </span>
                 <Link
                   href="/dashboard/journeys"

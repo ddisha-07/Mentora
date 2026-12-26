@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { adminDb, adminAuth } from '@/utils/firebase/admin';
+import { adminDb } from '@/utils/firebase/admin';
+import { getAuthenticatedUser } from '@/lib/serverSession';
 
 const LEVEL_NAMES: Record<number, string> = {
-  1: 'Foundations',
-  2: 'Core Practice & Applications',
-  3: 'Advanced Specialization & Strategy',
+  1: 'Days 1–30 · Foundations & Core Gaps',
+  2: 'Days 31–60 · Applied Architecture',
+  3: 'Days 61–90 · Mastery & Specialization',
 };
 
 export async function GET(
@@ -13,28 +14,20 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    
-    // Determine user session
-    const sessionCookie = request.cookies.get('mentora_session')?.value || '';
-    let userId: string | null = null;
-    if (sessionCookie) {
-      try {
-        const decodedClaims = await adminAuth.verifySessionCookie(sessionCookie, true);
-        userId = decodedClaims.uid;
-      } catch (e) {}
-    }
+    const sessionUser = await getAuthenticatedUser(request);
+    const userId = sessionUser?.uid || null;
 
     let targetCourseId = id;
     let courseDocData: any = null;
     let courseDocId: string | null = null;
 
     if (id === 'active') {
-      // Find the latest course for the user, or just the latest course
-      let coursesQuery = adminDb.collection('courses').orderBy('createdAt', 'desc').limit(1);
       if (userId) {
-        // Try user specific first
         try {
-          const userCoursesSnap = await adminDb.collection('courses').where('createdBy', '==', userId).get();
+          const userCoursesSnap = await adminDb
+            .collection('courses')
+            .where('createdBy', '==', userId)
+            .get();
           if (!userCoursesSnap.empty) {
             const sorted = userCoursesSnap.docs.sort((a: any, b: any) => {
               const timeA = a.data().createdAt?.toMillis?.() || new Date(a.data().createdAt || 0).getTime();
@@ -44,17 +37,19 @@ export async function GET(
             courseDocId = sorted[0].id;
             courseDocData = sorted[0].data();
           }
-        } catch (e) {}
+        } catch {
+          // ignore
+        }
       }
-      
+
       if (!courseDocData) {
-        const snap = await coursesQuery.get();
+        const snap = await adminDb.collection('courses').orderBy('createdAt', 'desc').limit(1).get();
         if (!snap.empty) {
           courseDocId = snap.docs[0].id;
           courseDocData = snap.docs[0].data();
         }
       }
-      
+
       if (courseDocId) {
         targetCourseId = courseDocId;
       }
@@ -76,13 +71,31 @@ export async function GET(
     }
 
     // Retrieve modules for this course
-    const modulesSnap = await adminDb.collection('modules')
+    const modulesSnap = await adminDb
+      .collection('modules')
       .where('courseId', '==', courseDocId)
       .get();
 
     const moduleList = modulesSnap.docs
-      .map((doc: any) => ({ id: doc.id, ...doc.data() as any }))
+      .map((doc: any) => ({ id: doc.id, ...(doc.data() as any) }))
       .sort((a: any, b: any) => (a.displayOrder || 0) - (b.displayOrder || 0));
+
+    // Load persisted completion set from user_courses
+    const completedIds = new Set<string>();
+    if (userId) {
+      try {
+        const ucSnap = await adminDb
+          .collection('user_courses')
+          .doc(`${userId}_${courseDocId}`)
+          .get();
+        const completedArr = ucSnap.data()?.completedModuleIds;
+        if (Array.isArray(completedArr)) {
+          completedArr.forEach((mId: string) => completedIds.add(mId));
+        }
+      } catch {
+        // ignore
+      }
+    }
 
     if (moduleList.length === 0) {
       return NextResponse.json({
@@ -101,24 +114,34 @@ export async function GET(
       });
     }
 
-    // Map modules into 3 progressive tiers
     const levelsMap: Record<number, any[]> = { 1: [], 2: [], 3: [] };
 
     for (let i = 0; i < moduleList.length; i++) {
       const mod = moduleList[i];
-      const lvl = mod.displayOrder <= 3 ? 1 : mod.displayOrder <= 6 ? 2 : 3;
+      const lvl =
+        mod.tier && [1, 2, 3].includes(mod.tier)
+          ? mod.tier
+          : mod.displayOrder <= 3
+            ? 1
+            : mod.displayOrder <= 6
+              ? 2
+              : 3;
+
+      const isCompleted = completedIds.has(mod.id);
+      const prevCompleted = i === 0 ? true : completedIds.has(moduleList[i - 1].id);
+      const status = isCompleted ? 'completed' : prevCompleted ? 'available' : 'locked';
 
       levelsMap[lvl].push({
         id: mod.id,
         journeyId: mod.courseId,
         courseId: mod.courseId,
         title: mod.title,
-        skill: mod.title,
+        skill: mod.horizon ? `${mod.horizon.toUpperCase()} · ${mod.title}` : mod.title,
         description: mod.description,
         level: lvl,
         order: mod.displayOrder,
         estimatedHours: Math.round((mod.estimatedTime || 360) / 60),
-        status: i === 0 ? 'available' : 'locked',
+        status,
         completedAt: null,
       });
     }

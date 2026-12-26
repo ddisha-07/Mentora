@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:personalization": "tsx src/lib/personalization/pipeline.test.ts",
+    "test:careerlens": "npx tsc src/lib/careerlens/careerlens.test.ts --outDir .next/careerlens-test --module commonjs --moduleResolution node --target ES2020 --esModuleInterop --resolveJsonModule --skipLibCheck && node --test .next/careerlens-test/careerlens.test.js",
     "firebase:use": "firebase use mentora-932c5",
     "firebase:deploy": "firebase deploy",
     "firebase:deploy:firestore": "firebase deploy --only firestore",

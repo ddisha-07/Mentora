@@ -29,6 +29,23 @@ export function formatAuthError(err: any): string {
     return "Password is too weak. Please use at least 6 characters.";
   }
 
+  if (code === 'auth/invalid-email' || code === 'auth/missing-email' || msg.includes('invalid-email')) {
+    return "Please enter a valid email address.";
+  }
+
+  if (code === 'auth/too-many-requests' || msg.includes('too-many-requests')) {
+    return "Too many attempts. Please wait a moment before requesting another email.";
+  }
+
+  if (
+    code === 'auth/expired-action-code' ||
+    code === 'auth/invalid-action-code' ||
+    msg.includes('expired-action-code') ||
+    msg.includes('invalid-action-code')
+  ) {
+    return "This password reset link is invalid or has expired. Please request a new one.";
+  }
+
   if (code === 'auth/api-key-not-valid' || msg.includes('api-key-not-valid') || msg.includes('API_KEY_NOT_VALID')) {
     return "Firebase API key is missing or invalid. In your production hosting (e.g., Vercel), ensure NEXT_PUBLIC_FIREBASE_API_KEY is configured in Project Settings > Environment Variables, then redeploy.";
   }

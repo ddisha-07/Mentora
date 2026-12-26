@@ -128,7 +128,7 @@ function MiniCalendar() {
                   cell.monthType !== 'current' ? 'opacity-30 cursor-default' : 'cursor-pointer hover:scale-105'
                 }`}
                 style={{
-                  background: isToday
+                  backgroundColor: isToday
                     ? '#84CC16'
                     : isSelected
                     ? 'rgba(132, 204, 22, 0.22)'
@@ -144,7 +144,7 @@ function MiniCalendar() {
                   border: isSelected && !isToday ? '2px solid #84CC16' : '1px solid transparent',
                   backgroundImage: isStriped && !isToday
                     ? 'repeating-linear-gradient(45deg, rgba(120,113,108,0.12), rgba(120,113,108,0.12) 3px, transparent 3px, transparent 6px)'
-                    : undefined,
+                    : 'none',
                 }}
               >
                 {cell.day}

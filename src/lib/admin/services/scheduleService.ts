@@ -1,28 +1,35 @@
-import { mockEvents } from "../data/mockSchedule";
-import { uid, delay } from "../utils";
-
-let _events = [...mockEvents];
+import { adminApiRequest } from './apiClient';
+import { uid } from '../utils';
 
 export async function getEvents() {
-  await delay();
-  return [..._events];
+  try {
+    const res = await adminApiRequest<{ data: any[] }>('/api/admin/schedule');
+    return res.data || [];
+  } catch (err) {
+    console.warn('getEvents warning:', err);
+    return [];
+  }
 }
 
 export async function addEvent(eventDraft: any) {
-  await delay();
-  const newEvent = { id: uid("evt"), type: "Webinar", location: "Online", ...eventDraft };
-  _events = [..._events, newEvent];
-  return newEvent;
+  const res = await adminApiRequest<{ data: any }>('/api/admin/schedule', {
+    method: 'POST',
+    body: JSON.stringify({ id: eventDraft.id || uid('evt'), ...eventDraft }),
+  });
+  return res.data;
 }
 
 export async function updateEvent(id: string, patch: any) {
-  await delay();
-  _events = _events.map((e) => (e.id === id ? { ...e, ...patch } : e));
-  return _events.find((e) => e.id === id);
+  const res = await adminApiRequest<{ data: any }>('/api/admin/schedule', {
+    method: 'PUT',
+    body: JSON.stringify({ id, ...patch }),
+  });
+  return res.data;
 }
 
 export async function deleteEvent(id: string) {
-  await delay();
-  _events = _events.filter((e) => e.id !== id);
+  await adminApiRequest(`/api/admin/schedule?id=${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
   return { id };
 }

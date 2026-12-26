@@ -186,6 +186,70 @@ export default function DashboardSidebar() {
 
   const activeId = getActiveItemId();
 
+  // Dynamic tracking of active item offset for hardware-accelerated spring sliding
+  const navItemRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const initialIndex = NAV_ITEMS.findIndex((item) => item.id === activeId);
+  const [indicatorTop, setIndicatorTop] = useState<number>(() => {
+    return initialIndex >= 0 ? initialIndex * 44 + 10 : 10;
+  });
+
+  const [sidebarUser, setSidebarUser] = useState<{
+    name: string;
+    initials: string;
+    subtitle: string;
+  }>({
+    name: 'Learner',
+    initials: 'ML',
+    subtitle: 'Starter · 0 XP',
+  });
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/profile', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active || !data?.authenticated || !data?.profile) return;
+        const p = data.profile;
+        const fullName = String(p.fullName || 'Learner');
+        const initials =
+          fullName
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((w: string) => w[0]?.toUpperCase() || '')
+            .join('') || 'ML';
+        const plan = p.isPro ? 'Pro Learner' : p.experienceLevel || 'Learner';
+        setSidebarUser({
+          name: fullName,
+          initials,
+          subtitle: `${plan} · ${Number(p.totalPoints || 0)} XP`,
+        });
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const updatePosition = () => {
+      const el = navItemRefs.current[activeId];
+      if (el) {
+        setIndicatorTop(el.offsetTop);
+      }
+    };
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    return () => window.removeEventListener('resize', updatePosition);
+  }, [activeId]);
+
+  const handleNavClick = (id: string) => {
+    const el = navItemRefs.current[id];
+    if (el) {
+      setIndicatorTop(el.offsetTop);
+    }
+  };
+
   // Tooltip Helper
   const renderTooltip = (id: string, label: string) => (
     <AnimatePresence>
@@ -195,7 +259,7 @@ export default function DashboardSidebar() {
           animate={{ opacity: 1, x: 0, scale: 1 }}
           exit={{ opacity: 0, x: -8, scale: 0.94 }}
           transition={{ duration: 0.15 }}
-          className="absolute left-[64px] top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap pointer-events-none shadow-2xl z-50 backdrop-blur-md flex items-center gap-1.5"
+          className="absolute left-[66px] top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap pointer-events-none shadow-2xl z-50 backdrop-blur-md flex items-center gap-1.5"
           style={{
             background: isBright ? '#FFFFFF' : '#1A120C',
             border: isBright ? '1px solid rgba(234, 88, 12, 0.25)' : '1px solid rgba(255, 107, 53, 0.35)',
@@ -234,14 +298,14 @@ export default function DashboardSidebar() {
         </Link>
       </div>
 
-      {/* ── 2. Floating Liquid Dock Sidebar (Items in Sequence, Encircled Animation) ── */}
+      {/* ── 2. Floating Liquid Dock Sidebar (Items in Sequence, Organic Bulge Animation) ── */}
       <div
         id="mentora-liquid-dock"
         className="fixed left-3.5 top-[68px] z-40 flex flex-col items-center select-none"
       >
         {/* Sleek Dock Capsule Container enclosing all items in exact sequence */}
         <div
-          className="relative w-[54px] rounded-[27px] px-2 py-2.5 flex flex-col items-center gap-2 border shadow-2xl backdrop-blur-xl transition-all duration-300"
+          className="relative w-[54px] rounded-[27px] px-2 py-2.5 flex flex-col items-center gap-2 border shadow-2xl backdrop-blur-xl transition-all duration-300 overflow-visible"
           style={{
             background: isBright
               ? 'linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(255,248,242,0.96) 50%, rgba(245,237,227,0.98) 100%)'
@@ -252,69 +316,52 @@ export default function DashboardSidebar() {
               : '0 16px 36px -6px rgba(0, 0, 0, 0.75), 0 0 20px rgba(255, 107, 53, 0.15)',
           }}
         >
+          {/* ── Clean Spring-Animated Active Indicator Orb ── */}
+          {indicatorTop !== null && (
+            <motion.div
+              className="absolute left-[7px] top-0 w-[38px] h-[38px] rounded-full pointer-events-none z-10"
+              initial={false}
+              animate={{ y: indicatorTop - 1 }}
+              transition={{
+                type: 'spring',
+                stiffness: 380,
+                damping: 30,
+                mass: 0.8,
+              }}
+              style={{
+                background: 'linear-gradient(135deg, #FF6B35 0%, #EA580C 100%)',
+                boxShadow: isBright
+                  ? '0 6px 16px -2px rgba(234, 88, 12, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.35)'
+                  : '0 6px 18px -2px rgba(255, 107, 53, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.25)',
+              }}
+            />
+          )}
+
           {/* Navigation Items in Fixed, Canonical Sequence */}
           {NAV_ITEMS.map((item) => {
             const isActive = item.id === activeId;
             return (
               <div
                 key={item.id}
-                className="relative w-[36px] h-[36px] flex items-center justify-center"
+                ref={(el) => {
+                  navItemRefs.current[item.id] = el;
+                }}
+                className="relative w-[36px] h-[36px] flex items-center justify-center z-20"
                 onMouseEnter={() => setHoveredItem(item.id)}
                 onMouseLeave={() => setHoveredItem(null)}
               >
-                {/* ── Encircled Loop Animation for Selected/Current Tab ── */}
-                {isActive && (
-                  <motion.div
-                    layoutId="sidebar-active-encircled-loop"
-                    transition={{
-                      type: 'spring',
-                      stiffness: 380,
-                      damping: 28,
-                    }}
-                    className="absolute inset-0 flex items-center justify-center pointer-events-none"
-                  >
-                    {/* Separate Encircled Outer Loop Ring with Glowing Aura */}
-                    <div
-                      className="absolute -inset-[3px] rounded-full pointer-events-none"
-                      style={{
-                        border: isBright
-                          ? '1.8px solid rgba(234, 88, 12, 0.85)'
-                          : '1.8px solid rgba(255, 107, 53, 0.95)',
-                        boxShadow: isBright
-                          ? '0 0 14px rgba(234, 88, 12, 0.45), inset 0 0 8px rgba(234, 88, 12, 0.2)'
-                          : '0 0 18px rgba(255, 107, 53, 0.55), inset 0 0 10px rgba(255, 107, 53, 0.3)',
-                      }}
-                    />
-
-                    {/* Inner Coral-Orange Active Circle */}
-                    <div
-                      className="w-full h-full rounded-full shadow-lg"
-                      style={{
-                        background: 'linear-gradient(135deg, #FF6B35 0%, #FFA07A 100%)',
-                        boxShadow: '0 4px 14px rgba(255, 107, 53, 0.45)',
-                      }}
-                    />
-
-                    {/* Ambient Breathing Pulse */}
-                    <motion.div
-                      animate={{ scale: [1, 1.15, 1], opacity: [0.35, 0.65, 0.35] }}
-                      transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
-                      className="absolute -inset-1.5 rounded-full bg-[#FF6B35]/25 blur-sm pointer-events-none"
-                    />
-                  </motion.div>
-                )}
-
                 {/* Clickable Nav Link */}
                 <Link
                   href={item.href}
                   id={`dock-nav-${item.id}`}
-                  className={`w-full h-full rounded-full flex items-center justify-center relative z-10 transition-all duration-200 ${
-                    isActive
-                      ? 'text-white scale-100'
+                  onClick={() => handleNavClick(item.id)}
+                  style={isActive ? { color: '#FFFFFF' } : undefined}
+                  className={`w-full h-full rounded-full flex items-center justify-center relative z-20 transition-all duration-200 cursor-pointer ${isActive
+                      ? 'text-white scale-105'
                       : isBright
-                      ? 'text-stone-500 hover:text-[#EA580C] hover:scale-110 active:scale-95'
-                      : 'text-stone-400 hover:text-[#FF6B35] hover:scale-110 active:scale-95'
-                  }`}
+                        ? 'text-stone-500 hover:text-[#EA580C] hover:scale-105 hover:bg-orange-500/10 active:scale-95'
+                        : 'text-stone-400 hover:text-[#FFF8F0] hover:scale-105 hover:bg-white/5 active:scale-95'
+                    }`}
                 >
                   {item.icon}
                 </Link>
@@ -326,7 +373,7 @@ export default function DashboardSidebar() {
 
           {/* ── Expand Sidebar Toggle Button (At Bottom of Dock) ── */}
           <div
-            className="relative w-[36px] h-[36px] mt-1 pt-1.5 border-t flex items-center justify-center"
+            className="relative w-[36px] h-[36px] mt-1 pt-1.5 border-t flex items-center justify-center z-20"
             style={{ borderColor: isBright ? 'rgba(234, 88, 12, 0.15)' : 'rgba(255, 107, 53, 0.15)' }}
             onMouseEnter={() => setHoveredItem('expand-dock')}
             onMouseLeave={() => setHoveredItem(null)}
@@ -334,11 +381,10 @@ export default function DashboardSidebar() {
             <button
               id="dock-expand-sidebar-btn"
               onClick={() => setIsExpanded(true)}
-              className={`w-full h-full rounded-xl flex items-center justify-center transition-all duration-200 group cursor-pointer ${
-                isBright
+              className={`w-full h-full rounded-xl flex items-center justify-center transition-all duration-200 group cursor-pointer ${isBright
                   ? 'text-stone-500 hover:text-[#EA580C] hover:bg-orange-500/10 hover:scale-110 active:scale-95'
                   : 'text-stone-400 hover:text-[#FF6B35] hover:bg-white/10 hover:scale-110 active:scale-95'
-              }`}
+                }`}
               title="Expand Sidebar"
             >
               <span className="transition-transform duration-200 group-hover:translate-x-0.5">
@@ -412,11 +458,10 @@ export default function DashboardSidebar() {
                   id="collapse-sidebar-btn"
                   onClick={() => setIsExpanded(false)}
                   title="Collapse to Dock"
-                  className={`p-1.5 rounded-xl transition-all cursor-pointer ${
-                    isBright
+                  className={`p-1.5 rounded-xl transition-all cursor-pointer ${isBright
                       ? 'text-stone-500 hover:text-stone-900 hover:bg-orange-500/10'
                       : 'text-stone-400 hover:text-white hover:bg-white/10'
-                  }`}
+                    }`}
                 >
                   <CollapseSidebarIcon />
                 </button>
@@ -437,26 +482,24 @@ export default function DashboardSidebar() {
                       key={item.id}
                       href={item.href}
                       onClick={() => setIsExpanded(false)}
-                      className={`flex items-center justify-between px-3.5 py-2.5 rounded-2xl transition-all duration-200 group ${
-                        isActive
+                      className={`flex items-center justify-between px-3.5 py-2.5 rounded-2xl transition-all duration-200 group ${isActive
                           ? 'text-white font-bold shadow-md shadow-[#FF6B35]/25 scale-[1.01]'
                           : isBright
-                          ? 'text-stone-600 hover:text-stone-900 hover:bg-orange-500/10 font-medium'
-                          : 'text-stone-300 hover:text-white hover:bg-white/5 font-medium'
-                      }`}
+                            ? 'text-stone-600 hover:text-stone-900 hover:bg-orange-500/10 font-medium'
+                            : 'text-stone-300 hover:text-white hover:bg-white/5 font-medium'
+                        }`}
                       style={
                         isActive
                           ? {
-                              background: 'linear-gradient(135deg, #FF6B35 0%, #FFA07A 100%)',
-                            }
+                            background: 'linear-gradient(135deg, #FF6B35 0%, #FFA07A 100%)',
+                          }
                           : undefined
                       }
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <span
-                          className={`w-5 h-5 flex items-center justify-center transition-transform group-hover:scale-110 ${
-                            isActive ? 'text-white' : 'text-[#FF6B35]'
-                          }`}
+                          className={`w-5 h-5 flex items-center justify-center transition-transform group-hover:scale-110 ${isActive ? 'text-white' : 'text-[#FF6B35]'
+                            }`}
                         >
                           {item.icon}
                         </span>
@@ -482,9 +525,8 @@ export default function DashboardSidebar() {
                 {/* Theme Toggle Button */}
                 <button
                   onClick={toggleTheme}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                    isBright ? 'bg-orange-500/8 hover:bg-orange-500/15' : 'bg-white/5 hover:bg-white/10'
-                  }`}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${isBright ? 'bg-orange-500/8 hover:bg-orange-500/15' : 'bg-white/5 hover:bg-white/10'
+                    }`}
                   style={{ color: isBright ? '#44403C' : '#E7E5E4' }}
                 >
                   <span className="flex items-center gap-2">
@@ -502,14 +544,14 @@ export default function DashboardSidebar() {
                     className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white shadow-md shrink-0"
                     style={{ background: 'linear-gradient(135deg, #FF6B35 0%, #FFA07A 100%)' }}
                   >
-                    AJ
+                    {sidebarUser.initials}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold truncate" style={{ color: isBright ? '#1C1917' : '#FFF8F0' }}>
-                      Alex Johnson
+                      {sidebarUser.name}
                     </p>
                     <p className="text-[11px] font-medium text-[#FF6B35] truncate">
-                      Pro Learner · Lvl 7
+                      {sidebarUser.subtitle}
                     </p>
                   </div>
 

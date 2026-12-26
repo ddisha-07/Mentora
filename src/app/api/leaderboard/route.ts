@@ -1,35 +1,34 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { adminDb, adminAuth } from '@/utils/firebase/admin';
+import { adminDb } from '@/utils/firebase/admin';
+import { getAuthenticatedUser } from '@/lib/serverSession';
 
 export async function GET(request: NextRequest) {
   try {
-    const sessionCookie = request.cookies.get('mentora_session')?.value || '';
-    let currentUserId: string | null = null;
-    
-    if (sessionCookie) {
-      try {
-        const decodedClaims = await adminAuth.verifySessionCookie(sessionCookie, true);
-        currentUserId = decodedClaims.uid;
-      } catch (e) {
-        // Ignore invalid session
-      }
-    }
-    const usersSnapshot = await adminDb.collection('users').orderBy('totalPoints', 'desc').get();
-    
-    // In case we don't have totalPoints index yet, let's just fetch all and sort
+    const sessionUser = await getAuthenticatedUser(request);
+    const currentUserId = sessionUser?.uid || null;
+
     let allUsers: any[] = [];
-    if (usersSnapshot.empty) {
-       const snapshot = await adminDb.collection('users').get();
-       allUsers = snapshot.docs.map((doc: any) => ({ id: doc.id, ...doc.data() }));
-       allUsers.sort((a: any, b: any) => (b.totalPoints || 0) - (a.totalPoints || 0));
-    } else {
-       allUsers = usersSnapshot.docs.map((doc: any) => ({ id: doc.id, ...doc.data() }));
+    try {
+      const usersSnapshot = await adminDb
+        .collection('users')
+        .orderBy('totalPoints', 'desc')
+        .limit(100)
+        .get();
+      if (!usersSnapshot.empty) {
+        allUsers = usersSnapshot.docs.map((doc: any) => ({ id: doc.id, ...doc.data() }));
+      }
+    } catch {
+      const snapshot = await adminDb.collection('users').limit(200).get();
+      allUsers = snapshot.docs.map((doc: any) => ({ id: doc.id, ...doc.data() }));
+      allUsers.sort((a: any, b: any) => (b.totalPoints || 0) - (a.totalPoints || 0));
     }
 
-    // Assign sequential ranks and badges
-    const leaderboard = allUsers.map((entry: any, index: number) => {
+    const activeUsers = allUsers.filter((u: any) => Number(u.totalPoints || 0) > 0);
+
+    // Assign sequential ranks and badges (without leaking user emails)
+    const leaderboard = activeUsers.map((entry: any, index: number) => {
       const rank = index + 1;
-      const totalPoints = entry.totalPoints || 0;
+      const totalPoints = Number(entry.totalPoints || 0);
       let badge = 'Active Learner';
       if (rank === 1) badge = 'Grandmaster';
       else if (rank === 2) badge = 'Elite Scholar';
@@ -40,17 +39,16 @@ export async function GET(request: NextRequest) {
       return {
         rank,
         userId: entry.id,
-        name: entry.name || entry.email?.split('@')[0] || 'Anonymous',
-        email: entry.email,
+        name: entry.fullName || entry.name || entry.email?.split('@')[0] || 'Anonymous',
         targetRole: entry.targetRole || entry.role || 'Professional Learner',
         experienceLevel: entry.experienceLevel || 'intermediate',
-        totalPoints: totalPoints,
+        totalPoints,
         activitiesCount: entry.activitiesCount || 0,
         badge,
         lastEarnedAt: entry.lastEarnedAt || null,
         isCurrentUser: currentUserId === entry.id,
       };
-    }).filter((u: any) => u.totalPoints > 0); // Only show users with >0 points on leaderboard
+    });
 
     const currentUserRank = leaderboard.find((u: any) => u.isCurrentUser) || null;
 

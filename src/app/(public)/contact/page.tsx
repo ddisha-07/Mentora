@@ -8,6 +8,8 @@ import { Mail, Building2, Zap, Rocket } from 'lucide-react';
 export default function ContactPage() {
   const { isBright } = useTheme();
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -15,9 +17,25 @@ export default function ContactPage() {
     message: '',
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitError(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || 'Failed to send message.');
+      setSubmitted(true);
+      setFormData({ name: '', email: '', subject: 'General Inquiry', message: '' });
+    } catch (err: any) {
+      setSubmitError(err?.message || 'Unable to submit transmission right now.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -265,6 +283,11 @@ export default function ContactPage() {
                   </div>
                 ) : (
                   <form onSubmit={handleSubmit} className="space-y-4">
+                    {submitError && (
+                      <div className="p-3 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-400 text-xs font-medium">
+                        {submitError}
+                      </div>
+                    )}
                     <div>
                       <label
                         className={`block text-xs font-mono font-semibold uppercase mb-1.5 transition-colors ${
@@ -357,9 +380,10 @@ export default function ContactPage() {
 
                     <button
                       type="submit"
-                      className="w-full py-4 text-xs font-mono font-bold uppercase tracking-wider text-white bg-gradient-to-r from-orange-500 via-orange-600 to-amber-500 hover:from-orange-600 hover:to-amber-600 rounded-xl shadow-xl shadow-orange-500/25 hover:shadow-orange-500/40 transition-all cursor-pointer active:scale-[0.99]"
+                      disabled={submitting}
+                      className="w-full py-4 text-xs font-mono font-bold uppercase tracking-wider text-white bg-gradient-to-r from-orange-500 via-orange-600 to-amber-500 hover:from-orange-600 hover:to-amber-600 rounded-xl shadow-xl shadow-orange-500/25 hover:shadow-orange-500/40 transition-all cursor-pointer active:scale-[0.99] disabled:opacity-50"
                     >
-                      Send Transmission [Enter] →
+                      {submitting ? 'Sending Transmission...' : 'Send Transmission [Enter] →'}
                     </button>
                   </form>
                 )}

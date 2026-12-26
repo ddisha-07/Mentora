@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Bell, Palette, ShieldCheck, Database, Save } from "lucide-react";
 import Topbar from "@/components/admin/layout/Topbar";
 import GlassCard from "@/components/admin/ui/GlassCard";
@@ -35,17 +35,56 @@ export default function SettingsPage() {
   const [pushNotifs, setPushNotifs] = useState(false);
   const [weeklyDigest, setWeeklyDigest] = useState(true);
   const [twoFactor, setTwoFactor] = useState(true);
+  const [saving, setSaving] = useState(false);
 
-  function handleSave() {
-    toast.success("Settings saved locally");
+  useEffect(() => {
+    fetch("/api/admin/settings", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        const d = json?.data;
+        if (!d) return;
+        if (d.orgName) setOrgName(d.orgName);
+        if (d.supportEmail) setSupportEmail(d.supportEmail);
+        if (d.timezone) setTimezone(d.timezone);
+        if (typeof d.emailNotifs === "boolean") setEmailNotifs(d.emailNotifs);
+        if (typeof d.pushNotifs === "boolean") setPushNotifs(d.pushNotifs);
+        if (typeof d.weeklyDigest === "boolean") setWeeklyDigest(d.weeklyDigest);
+        if (typeof d.twoFactor === "boolean") setTwoFactor(d.twoFactor);
+      })
+      .catch(() => null);
+  }, []);
+
+  async function handleSave() {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orgName,
+          supportEmail,
+          timezone,
+          emailNotifs,
+          pushNotifs,
+          weeklyDigest,
+          twoFactor,
+        }),
+      });
+      if (!res.ok) throw new Error("Failed to persist settings");
+      toast.success("Settings saved to Firestore");
+    } catch {
+      toast.error("Unable to save settings");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
     <div>
       <Topbar
         title="Settings"
-        subtitle="Admin panel preferences (stored locally for now)"
-        actions={<Button icon={Save} onClick={handleSave}>Save changes</Button>}
+        subtitle="Platform configuration persisted in Firestore (admin_settings/global)"
+        actions={<Button icon={Save} onClick={handleSave} disabled={saving}>{saving ? "Saving..." : "Save changes"}</Button>}
       />
 
       <div className="mt-6 grid grid-cols-1 xl:grid-cols-2 gap-4">
@@ -130,11 +169,10 @@ export default function SettingsPage() {
             <h3 className="text-sm font-semibold text-ink-100">Data source</h3>
           </div>
           <p className="text-sm text-ink-300 leading-relaxed mb-3">
-            This admin panel currently runs on local mock data defined in <code className="text-ember-400 bg-white/5 px-1.5 py-0.5 rounded">src/lib/admin/services/*</code>.
-            Nothing here touches a real database yet.
+            This admin panel is connected to Firestore via <code className="text-ember-400 bg-white/5 px-1.5 py-0.5 rounded">/api/admin/*</code> routes and <code className="text-ember-400 bg-white/5 px-1.5 py-0.5 rounded">src/lib/admin/services/*</code>.
           </p>
           <p className="text-xs text-ink-500">
-            When ready, replace each function body in the service layer with the equivalent Firebase / Firestore call — the UI won&apos;t need to change.
+            Changes to courses, skills, tasks, schedule, blogs, communities, users, leaderboard, and settings persist in Firestore.
           </p>
         </GlassCard>
       </div>

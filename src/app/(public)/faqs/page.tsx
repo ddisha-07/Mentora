@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTheme } from '@/context/ThemeContext';
 import {
@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 
 interface FAQItem {
-  id: number;
+  id: number | string;
   category: string;
   q: string;
   a: string;
@@ -82,6 +82,17 @@ export default function FAQsPage() {
 
   const [faqList, setFaqList] = useState<FAQItem[]>(initialFaqs);
 
+  useEffect(() => {
+    fetch('/api/faqs', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (Array.isArray(json?.data) && json.data.length > 0) {
+          setFaqList([...initialFaqs, ...json.data]);
+        }
+      })
+      .catch(() => null);
+  }, []);
+
   const communityMembers: CommunityMember[] = [
     {
       id: 1,
@@ -129,23 +140,35 @@ export default function FAQsPage() {
     setOpenIndex(openIndex === index ? null : index);
   };
 
-  const handleAddQuestion = (e: React.FormEvent) => {
+  const handleAddQuestion = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newQuestion.trim()) return;
 
-    const addedItem: FAQItem = {
-      id: faqList.length + 1,
-      category: 'Community Question',
-      q: newQuestion.trim(),
-      a: 'Thank you for submitting this question! Our curriculum engineers and community moderators review incoming questions continuously. An initial diagnostic drill recommendation has been queued for this inquiry.',
-      isCommunity: true,
-      author: 'You (Community Member)'
-    };
-
-    setFaqList([...faqList, addedItem]);
-    setOpenIndex(faqList.length); // auto-open the newly added question
-    setSubmittedToast(`Question #${faqList.length + 1} added to community queue!`);
+    const questionText = newQuestion.trim();
     setNewQuestion('');
+
+    try {
+      const res = await fetch('/api/faqs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: questionText }),
+      });
+      const json = await res.json().catch(() => ({}));
+      const addedItem: FAQItem = json?.item || {
+        id: faqList.length + 1,
+        category: 'Community Question',
+        q: questionText,
+        a: 'Thank you for submitting this question! Our curriculum engineers and community moderators review incoming questions continuously.',
+        isCommunity: true,
+        author: 'Community Member',
+      };
+      const nextList = [...faqList, addedItem];
+      setFaqList(nextList);
+      setOpenIndex(nextList.length - 1);
+      setSubmittedToast('Question saved to community queue!');
+    } catch {
+      setSubmittedToast('Unable to submit question right now.');
+    }
 
     setTimeout(() => {
       setSubmittedToast(null);

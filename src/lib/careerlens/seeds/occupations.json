@@ -1,0 +1,132 @@
+[
+  {
+    "id": "ai-engineer",
+    "title": "AI Engineer",
+    "category": "Artificial Intelligence & Machine Learning",
+    "description": "Designs, builds, and ships production LLM applications, RAG pipelines, and autonomous agent workflows.",
+    "requirements": [
+      { "skillId": "python", "skillName": "Python", "weight": 5, "requiredLevel": 4, "isMandatory": true },
+      { "skillId": "genai_foundations", "skillName": "GenAI & LLM Foundations", "weight": 4, "requiredLevel": 4, "isMandatory": true },
+      { "skillId": "prompt_engineering", "skillName": "Prompt Engineering", "weight": 4, "requiredLevel": 4 },
+      { "skillId": "llm_apis", "skillName": "LLM APIs & Tool Calling", "weight": 5, "requiredLevel": 4, "isMandatory": true },
+      { "skillId": "embeddings_rag", "skillName": "Embeddings & RAG Pipelines", "weight": 5, "requiredLevel": 4, "isMandatory": true },
+      { "skillId": "vector_databases", "skillName": "Vector Databases", "weight": 4, "requiredLevel": 3 },
+      { "skillId": "ai_agents", "skillName": "Agentic AI (LangChain / LangGraph / CrewAI)", "weight": 5, "requiredLevel": 4 },
+      { "skillId": "ai_evals", "skillName": "AI Evals & Quality Metrics", "weight": 4, "requiredLevel": 3 },
+      { "skillId": "docker", "skillName": "Docker & Containers", "weight": 3, "requiredLevel": 3 }
+    ]
+  },
+  {
+    "id": "senior-ai-systems-architect",
+    "title": "Senior AI Systems Architect",
+    "category": "Artificial Intelligence & Machine Learning",
+    "description": "Architects resilient, low-latency multi-agent platforms, fine-tuning pipelines, and enterprise AI infrastructure.",
+    "requirements": [
+      { "skillId": "python", "skillName": "Python", "weight": 4, "requiredLevel": 4, "isMandatory": true },
+      { "skillId": "genai_foundations", "skillName": "GenAI & LLM Foundations", "weight": 4, "requiredLevel": 4 },
+      { "skillId": "embeddings_rag", "skillName": "Embeddings & RAG Pipelines", "weight": 5, "requiredLevel": 4, "isMandatory": true },
+      { "skillId": "vector_databases", "skillName": "Vector Databases", "weight": 4, "requiredLevel": 4 },
+      { "skillId": "ai_agents", "skillName": "Agentic AI (LangChain / LangGraph / CrewAI)", "weight": 5, "requiredLevel": 4, "isMandatory": true },
+      { "skillId": "model_fine_tuning", "skillName": "Model Fine-Tuning & Quantization", "weight": 4, "requiredLevel": 4 },
+      { "skillId": "ai_system_architecture", "skillName": "AI System Architecture & Observability", "weight": 5, "requiredLevel": 5, "isMandatory": true },
+      { "skillId": "distributed_systems", "skillName": "Distributed Systems", "weight": 4, "requiredLevel": 4 },
+      { "skillId": "ai_evals", "skillName": "AI Evals & Quality Metrics", "weight": 4, "requiredLevel": 4 }
+    ]
+  },
+  {
+    "id": "full-stack-ai-developer",
+    "title": "Full-Stack AI Developer",
+    "category": "Full-Stack AI Development",
+    "description": "Ships end-to-end AI-native web products combining Next.js/TypeScript UIs with streaming LLM backends and vector search.",
+    "requirements": [
+      { "skillId": "typescript", "skillName": "TypeScript", "weight": 5, "requiredLevel": 4, "isMandatory": true },
+      { "skillId": "react", "skillName": "React", "weight": 4, "requiredLevel": 4 },
+      { "skillId": "nextjs", "skillName": "Next.js", "weight": 5, "requiredLevel": 4, "isMandatory": true },
+      { "skillId": "postgresql", "skillName": "PostgreSQL", "weight": 4, "requiredLevel": 3 },
+      { "skillId": "rest_apis", "skillName": "REST APIs & Microservices", "weight": 4, "requiredLevel": 4 },
+      { "skillId": "llm_apis", "skillName": "LLM APIs & Tool Calling", "weight": 5, "requiredLevel": 4, "isMandatory": true },
+      { "skillId": "embeddings_rag", "skillName": "Embeddings & RAG Pipelines", "weight": 4, "requiredLevel": 3 },
+      { "skillId": "ai_ux_design", "skillName": "AI UX & Human-Centered Design", "weight": 3, "requiredLevel": 3 }
+    ]
+  },
+  {
+    "id": "senior-mlops-engineer",
+    "title": "Senior MLOps Engineer",
+    "category": "Cloud Architecture & DevOps",
+    "description": "Operates scalable GPU serving clusters, model quantization, CI/CD pipelines, and automated evaluation telemetry.",
+    "requirements": [
+      { "skillId": "python", "skillName": "Python", "weight": 4, "requiredLevel": 4, "isMandatory": true },
+      { "skillId": "docker", "skillName": "Docker & Containers", "weight": 5, "requiredLevel": 5, "isMandatory": true },
+      { "skillId": "kubernetes", "skillName": "Kubernetes", "weight": 5, "requiredLevel": 4, "isMandatory": true },
+      { "skillId": "cloud_architecture", "skillName": "Cloud Architecture (AWS/GCP)", "weight": 5, "requiredLevel": 4 },
+      { "skillId": "mlops", "skillName": "MLOps & Model Serving", "weight": 5, "requiredLevel": 5, "isMandatory": true },
+      { "skillId": "model_fine_tuning", "skillName": "Model Fine-Tuning & Quantization", "weight": 4, "requiredLevel": 4 },
+      { "skillId": "ai_system_architecture", "skillName": "AI System Architecture & Observability", "weight": 4, "requiredLevel": 4 },
+      { "skillId": "git", "skillName": "Git & CI/CD", "weight": 4, "requiredLevel": 4 }
+    ]
+  },
+  {
+    "id": "machine-learning-engineer",
+    "title": "Machine Learning Engineer",
+    "category": "Artificial Intelligence & Machine Learning",
+    "description": "Builds, trains, evaluates, and deploys classical ML, deep learning, and transformer models at scale.",
+    "requirements": [
+      { "skillId": "python", "skillName": "Python", "weight": 5, "requiredLevel": 5, "isMandatory": true },
+      { "skillId": "machine_learning", "skillName": "Machine Learning Fundamentals", "weight": 5, "requiredLevel": 4, "isMandatory": true },
+      { "skillId": "deep_learning", "skillName": "Deep Learning & Neural Networks", "weight": 5, "requiredLevel": 4, "isMandatory": true },
+      { "skillId": "pytorch", "skillName": "PyTorch", "weight": 5, "requiredLevel": 4, "isMandatory": true },
+      { "skillId": "model_fine_tuning", "skillName": "Model Fine-Tuning & Quantization", "weight": 4, "requiredLevel": 3 },
+      { "skillId": "sql", "skillName": "SQL", "weight": 3, "requiredLevel": 3 },
+      { "skillId": "mlops", "skillName": "MLOps & Model Serving", "weight": 4, "requiredLevel": 3 },
+      { "skillId": "docker", "skillName": "Docker & Containers", "weight": 3, "requiredLevel": 3 }
+    ]
+  },
+  {
+    "id": "ai-product-lead",
+    "title": "AI Product Lead",
+    "category": "AI Strategy & Product",
+    "description": "Defines AI product strategy, human-centered AI UX, evaluation benchmarks, and responsible governance.",
+    "requirements": [
+      { "skillId": "ai_fundamentals", "skillName": "AI Fundamentals", "weight": 4, "requiredLevel": 4, "isMandatory": true },
+      { "skillId": "llm_capabilities", "skillName": "LLM Capabilities & Cost Modeling", "weight": 5, "requiredLevel": 4, "isMandatory": true },
+      { "skillId": "ai_product_strategy", "skillName": "AI Product Strategy", "weight": 5, "requiredLevel": 5, "isMandatory": true },
+      { "skillId": "ai_ux_design", "skillName": "AI UX & Human-Centered Design", "weight": 4, "requiredLevel": 4 },
+      { "skillId": "ai_evals", "skillName": "AI Evals & Quality Metrics", "weight": 5, "requiredLevel": 4 },
+      { "skillId": "ai_ethics", "skillName": "AI Ethics & Governance", "weight": 4, "requiredLevel": 4 },
+      { "skillId": "data_analytics", "skillName": "Data Analysis & Visualization", "weight": 4, "requiredLevel": 3 }
+    ]
+  },
+  {
+    "id": "full-stack-cloud-architect",
+    "title": "Full-Stack Cloud Architect",
+    "category": "Cloud Architecture & DevOps",
+    "description": "Designs high-availability distributed backend systems, multi-region cloud infrastructure, and resilient web platforms.",
+    "requirements": [
+      { "skillId": "typescript", "skillName": "TypeScript", "weight": 4, "requiredLevel": 4 },
+      { "skillId": "nodejs", "skillName": "Node.js", "weight": 4, "requiredLevel": 4 },
+      { "skillId": "rest_apis", "skillName": "REST APIs & Microservices", "weight": 5, "requiredLevel": 5, "isMandatory": true },
+      { "skillId": "postgresql", "skillName": "PostgreSQL", "weight": 4, "requiredLevel": 4 },
+      { "skillId": "redis", "skillName": "Redis & Caching", "weight": 4, "requiredLevel": 4 },
+      { "skillId": "docker", "skillName": "Docker & Containers", "weight": 4, "requiredLevel": 4 },
+      { "skillId": "kubernetes", "skillName": "Kubernetes", "weight": 5, "requiredLevel": 4, "isMandatory": true },
+      { "skillId": "cloud_architecture", "skillName": "Cloud Architecture (AWS/GCP)", "weight": 5, "requiredLevel": 5, "isMandatory": true },
+      { "skillId": "distributed_systems", "skillName": "Distributed Systems", "weight": 5, "requiredLevel": 4, "isMandatory": true },
+      { "skillId": "security", "skillName": "Application & API Security", "weight": 4, "requiredLevel": 4 }
+    ]
+  },
+  {
+    "id": "data-scientist",
+    "title": "Data Scientist",
+    "category": "Data Science & Advanced Analytics",
+    "description": "Transforms raw telemetry into predictive models, causal experiments, and actionable analytical insights.",
+    "requirements": [
+      { "skillId": "python", "skillName": "Python", "weight": 5, "requiredLevel": 4, "isMandatory": true },
+      { "skillId": "sql", "skillName": "SQL", "weight": 5, "requiredLevel": 4, "isMandatory": true },
+      { "skillId": "data_analytics", "skillName": "Data Analysis & Visualization", "weight": 5, "requiredLevel": 5, "isMandatory": true },
+      { "skillId": "machine_learning", "skillName": "Machine Learning Fundamentals", "weight": 5, "requiredLevel": 4, "isMandatory": true },
+      { "skillId": "deep_learning", "skillName": "Deep Learning & Neural Networks", "weight": 3, "requiredLevel": 3 },
+      { "skillId": "postgresql", "skillName": "PostgreSQL", "weight": 3, "requiredLevel": 3 },
+      { "skillId": "ai_evals", "skillName": "AI Evals & Quality Metrics", "weight": 3, "requiredLevel": 3 }
+    ]
+  }
+]

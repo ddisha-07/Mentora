@@ -1,0 +1,384 @@
+[
+  {
+    "id": "python",
+    "name": "Python",
+    "category": "Programming Languages",
+    "aliases": ["python3", "py", "python 3", "asyncio"],
+    "dependencies": [],
+    "transfersTo": [
+      { "targetId": "pytorch", "similarity": 0.55 },
+      { "targetId": "fastapi", "similarity": 0.65 },
+      { "targetId": "genai_foundations", "similarity": 0.45 }
+    ]
+  },
+  {
+    "id": "typescript",
+    "name": "TypeScript",
+    "category": "Programming Languages",
+    "aliases": ["ts", "type script", "typescript 5"],
+    "dependencies": ["javascript"],
+    "transfersTo": [
+      { "targetId": "javascript", "similarity": 0.9 },
+      { "targetId": "nextjs", "similarity": 0.7 }
+    ]
+  },
+  {
+    "id": "javascript",
+    "name": "JavaScript",
+    "category": "Programming Languages",
+    "aliases": ["js", "ecmascript", "es6", "es2022"],
+    "dependencies": [],
+    "transfersTo": [
+      { "targetId": "typescript", "similarity": 0.8 },
+      { "targetId": "nodejs", "similarity": 0.75 },
+      { "targetId": "react", "similarity": 0.7 }
+    ]
+  },
+  {
+    "id": "react",
+    "name": "React",
+    "category": "Frontend Engineering",
+    "aliases": ["reactjs", "react.js", "react 18", "react 19"],
+    "dependencies": ["javascript"],
+    "transfersTo": [
+      { "targetId": "nextjs", "similarity": 0.8 },
+      { "targetId": "ai_ux_design", "similarity": 0.5 }
+    ]
+  },
+  {
+    "id": "nextjs",
+    "name": "Next.js",
+    "category": "Frontend Engineering",
+    "aliases": ["next.js", "next", "nextjs app router"],
+    "dependencies": ["react", "typescript"],
+    "transfersTo": [
+      { "targetId": "react", "similarity": 0.85 },
+      { "targetId": "rest_apis", "similarity": 0.55 }
+    ]
+  },
+  {
+    "id": "nodejs",
+    "name": "Node.js",
+    "category": "Backend Engineering",
+    "aliases": ["node", "node.js", "express", "expressjs"],
+    "dependencies": ["javascript"],
+    "transfersTo": [
+      { "targetId": "rest_apis", "similarity": 0.7 },
+      { "targetId": "fastapi", "similarity": 0.5 }
+    ]
+  },
+  {
+    "id": "fastapi",
+    "name": "FastAPI",
+    "category": "Backend Engineering",
+    "aliases": ["fast api", "starlette", "uvicorn", "pydantic"],
+    "dependencies": ["python", "rest_apis"],
+    "transfersTo": [
+      { "targetId": "rest_apis", "similarity": 0.8 },
+      { "targetId": "llm_apis", "similarity": 0.5 }
+    ]
+  },
+  {
+    "id": "rest_apis",
+    "name": "REST APIs & Microservices",
+    "category": "Backend Engineering",
+    "aliases": ["rest", "restful", "api design", "microservices", "http apis", "grpc"],
+    "dependencies": [],
+    "transfersTo": [
+      { "targetId": "llm_apis", "similarity": 0.6 },
+      { "targetId": "distributed_systems", "similarity": 0.55 }
+    ]
+  },
+  {
+    "id": "sql",
+    "name": "SQL",
+    "category": "Databases",
+    "aliases": ["structured query language", "mysql", "sqlite", "rdbms"],
+    "dependencies": [],
+    "transfersTo": [
+      { "targetId": "postgresql", "similarity": 0.85 },
+      { "targetId": "data_analytics", "similarity": 0.65 }
+    ]
+  },
+  {
+    "id": "postgresql",
+    "name": "PostgreSQL",
+    "category": "Databases",
+    "aliases": ["postgres", "psql", "pgvector"],
+    "dependencies": ["sql"],
+    "transfersTo": [
+      { "targetId": "sql", "similarity": 0.9 },
+      { "targetId": "vector_databases", "similarity": 0.6 }
+    ]
+  },
+  {
+    "id": "redis",
+    "name": "Redis & Caching",
+    "category": "Databases",
+    "aliases": ["redis", "in-memory cache", "caching", "memcached"],
+    "dependencies": [],
+    "transfersTo": [
+      { "targetId": "distributed_systems", "similarity": 0.5 }
+    ]
+  },
+  {
+    "id": "docker",
+    "name": "Docker & Containers",
+    "category": "Cloud & DevOps",
+    "aliases": ["docker", "containers", "dockerfile", "docker compose"],
+    "dependencies": [],
+    "transfersTo": [
+      { "targetId": "kubernetes", "similarity": 0.65 },
+      { "targetId": "mlops", "similarity": 0.5 }
+    ]
+  },
+  {
+    "id": "kubernetes",
+    "name": "Kubernetes",
+    "category": "Cloud & DevOps",
+    "aliases": ["k8s", "helm", "container orchestration"],
+    "dependencies": ["docker"],
+    "transfersTo": [
+      { "targetId": "cloud_architecture", "similarity": 0.65 },
+      { "targetId": "mlops", "similarity": 0.6 }
+    ]
+  },
+  {
+    "id": "cloud_architecture",
+    "name": "Cloud Architecture (AWS/GCP)",
+    "category": "Cloud & DevOps",
+    "aliases": ["aws", "gcp", "azure", "cloud", "terraform", "vpc", "iam"],
+    "dependencies": ["docker"],
+    "transfersTo": [
+      { "targetId": "distributed_systems", "similarity": 0.7 },
+      { "targetId": "ai_system_architecture", "similarity": 0.65 }
+    ]
+  },
+  {
+    "id": "distributed_systems",
+    "name": "Distributed Systems",
+    "category": "System Architecture",
+    "aliases": ["kafka", "event-driven", "consensus", "sharding", "high availability", "system design"],
+    "dependencies": ["rest_apis"],
+    "transfersTo": [
+      { "targetId": "ai_system_architecture", "similarity": 0.75 },
+      { "targetId": "cloud_architecture", "similarity": 0.7 }
+    ]
+  },
+  {
+    "id": "git",
+    "name": "Git & CI/CD",
+    "category": "Engineering Practices",
+    "aliases": ["git", "github", "github actions", "ci/cd", "version control"],
+    "dependencies": [],
+    "transfersTo": [
+      { "targetId": "mlops", "similarity": 0.45 }
+    ]
+  },
+  {
+    "id": "machine_learning",
+    "name": "Machine Learning Fundamentals",
+    "category": "AI & Machine Learning",
+    "aliases": ["ml", "machine learning", "scikit-learn", "sklearn", "supervised learning", "regression", "classification"],
+    "dependencies": ["python"],
+    "transfersTo": [
+      { "targetId": "deep_learning", "similarity": 0.7 },
+      { "targetId": "genai_foundations", "similarity": 0.6 },
+      { "targetId": "ai_fundamentals", "similarity": 0.9 }
+    ]
+  },
+  {
+    "id": "deep_learning",
+    "name": "Deep Learning & Neural Networks",
+    "category": "AI & Machine Learning",
+    "aliases": ["deep learning", "neural networks", "cnn", "rnn", "transformers", "backpropagation"],
+    "dependencies": ["machine_learning", "python"],
+    "transfersTo": [
+      { "targetId": "pytorch", "similarity": 0.75 },
+      { "targetId": "genai_foundations", "similarity": 0.75 },
+      { "targetId": "model_fine_tuning", "similarity": 0.65 }
+    ]
+  },
+  {
+    "id": "pytorch",
+    "name": "PyTorch",
+    "category": "AI & Machine Learning",
+    "aliases": ["torch", "pytorch", "tensorflow", "jax"],
+    "dependencies": ["python", "deep_learning"],
+    "transfersTo": [
+      { "targetId": "deep_learning", "similarity": 0.8 },
+      { "targetId": "model_fine_tuning", "similarity": 0.7 }
+    ]
+  },
+  {
+    "id": "genai_foundations",
+    "name": "GenAI & LLM Foundations",
+    "category": "Generative AI",
+    "aliases": ["genai", "generative ai", "llm", "large language models", "transformer architecture", "openai", "gemini"],
+    "dependencies": ["python"],
+    "transfersTo": [
+      { "targetId": "prompt_engineering", "similarity": 0.75 },
+      { "targetId": "llm_capabilities", "similarity": 0.85 },
+      { "targetId": "ai_fundamentals", "similarity": 0.85 }
+    ]
+  },
+  {
+    "id": "prompt_engineering",
+    "name": "Prompt Engineering",
+    "category": "Generative AI",
+    "aliases": ["prompting", "few-shot", "chain-of-thought", "structured outputs", "system prompts"],
+    "dependencies": ["genai_foundations"],
+    "transfersTo": [
+      { "targetId": "llm_apis", "similarity": 0.65 },
+      { "targetId": "ai_agents", "similarity": 0.55 }
+    ]
+  },
+  {
+    "id": "llm_apis",
+    "name": "LLM APIs & Tool Calling",
+    "category": "Generative AI",
+    "aliases": ["function calling", "tool calling", "openai api", "gemini api", "anthropic", "structured json"],
+    "dependencies": ["genai_foundations", "rest_apis"],
+    "transfersTo": [
+      { "targetId": "ai_agents", "similarity": 0.75 },
+      { "targetId": "embeddings_rag", "similarity": 0.6 }
+    ]
+  },
+  {
+    "id": "embeddings_rag",
+    "name": "Embeddings & RAG Pipelines",
+    "category": "Generative AI",
+    "aliases": ["rag", "retrieval augmented generation", "embeddings", "semantic search", "hybrid search", "chunking", "reranking"],
+    "dependencies": ["genai_foundations", "vector_databases"],
+    "transfersTo": [
+      { "targetId": "vector_databases", "similarity": 0.75 },
+      { "targetId": "ai_agents", "similarity": 0.6 }
+    ]
+  },
+  {
+    "id": "vector_databases",
+    "name": "Vector Databases",
+    "category": "Databases",
+    "aliases": ["pinecone", "qdrant", "weaviate", "chroma", "chromadb", "milvus", "faiss", "hnsw"],
+    "dependencies": ["postgresql"],
+    "transfersTo": [
+      { "targetId": "embeddings_rag", "similarity": 0.75 }
+    ]
+  },
+  {
+    "id": "ai_agents",
+    "name": "Agentic AI (LangChain / LangGraph / CrewAI)",
+    "category": "Generative AI",
+    "aliases": ["agentic ai", "langchain", "langgraph", "crewai", "ai agents", "multi-agent", "react agent"],
+    "dependencies": ["llm_apis", "prompt_engineering"],
+    "transfersTo": [
+      { "targetId": "ai_system_architecture", "similarity": 0.65 }
+    ]
+  },
+  {
+    "id": "model_fine_tuning",
+    "name": "Model Fine-Tuning & Quantization",
+    "category": "Generative AI",
+    "aliases": ["fine-tuning", "fine tuning", "lora", "qlora", "peft", "quantization", "vllm", "llmops"],
+    "dependencies": ["deep_learning", "pytorch"],
+    "transfersTo": [
+      { "targetId": "mlops", "similarity": 0.65 }
+    ]
+  },
+  {
+    "id": "ai_system_architecture",
+    "name": "AI System Architecture & Observability",
+    "category": "System Architecture",
+    "aliases": ["ai architecture", "llm observability", "guardrails", "token economics", "inference latency", "caching"],
+    "dependencies": ["llm_apis", "embeddings_rag", "distributed_systems"],
+    "transfersTo": [
+      { "targetId": "mlops", "similarity": 0.7 }
+    ]
+  },
+  {
+    "id": "mlops",
+    "name": "MLOps & Model Serving",
+    "category": "Cloud & DevOps",
+    "aliases": ["mlops", "model serving", "vllm", "tensorrt", "mlflow", "model monitoring", "feature store"],
+    "dependencies": ["docker", "kubernetes", "python"],
+    "transfersTo": [
+      { "targetId": "ai_system_architecture", "similarity": 0.7 }
+    ]
+  },
+  {
+    "id": "ai_evals",
+    "name": "AI Evals & Quality Metrics",
+    "category": "Generative AI",
+    "aliases": ["evals", "ragas", "llm-as-a-judge", "benchmarks", "hallucination evaluation", "a/b testing"],
+    "dependencies": ["genai_foundations"],
+    "transfersTo": [
+      { "targetId": "ai_product_strategy", "similarity": 0.5 }
+    ]
+  },
+  {
+    "id": "ai_fundamentals",
+    "name": "AI Fundamentals",
+    "category": "AI Strategy & Product",
+    "aliases": ["ai basics", "artificial intelligence", "probabilistic systems", "ml concepts"],
+    "dependencies": [],
+    "transfersTo": [
+      { "targetId": "llm_capabilities", "similarity": 0.7 }
+    ]
+  },
+  {
+    "id": "llm_capabilities",
+    "name": "LLM Capabilities & Cost Modeling",
+    "category": "AI Strategy & Product",
+    "aliases": ["context window", "token cost", "latency trade-offs", "llm evaluation"],
+    "dependencies": ["ai_fundamentals"],
+    "transfersTo": [
+      { "targetId": "ai_product_strategy", "similarity": 0.7 }
+    ]
+  },
+  {
+    "id": "ai_product_strategy",
+    "name": "AI Product Strategy",
+    "category": "AI Strategy & Product",
+    "aliases": ["product strategy", "roadmapping", "ai moat", "build vs buy", "product discovery"],
+    "dependencies": ["llm_capabilities"],
+    "transfersTo": [
+      { "targetId": "ai_ux_design", "similarity": 0.6 }
+    ]
+  },
+  {
+    "id": "ai_ux_design",
+    "name": "AI UX & Human-Centered Design",
+    "category": "AI Strategy & Product",
+    "aliases": ["ai ux", "ux design", "streaming ui", "human in the loop", "user research"],
+    "dependencies": ["ai_product_strategy"],
+    "transfersTo": []
+  },
+  {
+    "id": "ai_ethics",
+    "name": "AI Ethics & Governance",
+    "category": "AI Strategy & Product",
+    "aliases": ["ai governance", "responsible ai", "bias audit", "data privacy", "compliance", "ai safety"],
+    "dependencies": ["ai_fundamentals"],
+    "transfersTo": []
+  },
+  {
+    "id": "data_analytics",
+    "name": "Data Analysis & Visualization",
+    "category": "Data & Analytics",
+    "aliases": ["data analytics", "pandas", "numpy", "data analysis", "bi", "tableau", "metrics"],
+    "dependencies": ["sql"],
+    "transfersTo": [
+      { "targetId": "machine_learning", "similarity": 0.6 }
+    ]
+  },
+  {
+    "id": "security",
+    "name": "Application & API Security",
+    "category": "Security",
+    "aliases": ["appsec", "oauth", "jwt", "zero trust", "owasp", "cryptography", "rbac"],
+    "dependencies": ["rest_apis"],
+    "transfersTo": [
+      { "targetId": "ai_ethics", "similarity": 0.45 }
+    ]
+  }
+]

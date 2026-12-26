@@ -7,6 +7,7 @@ import { useTheme } from '@/context/ThemeContext';
 import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
 import { auth } from '@/utils/firebase/client';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
+import { requestPasswordReset } from '@/lib/auth/passwordResetClient';
 import {
   User as UserIcon,
   Mail,
@@ -54,15 +55,16 @@ export default function SettingsPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Form State: Profile
-  const [name, setName] = useState('Alex Morgan');
-  const [username, setUsername] = useState('alex_cloudarch');
-  const [email, setEmail] = useState('alex.morgan@example.com');
-  const [roleTitle, setRoleTitle] = useState('Staff Cloud Architect Candidate');
-  const [company, setCompany] = useState('FinTech Global');
-  const [bio, setBio] = useState('Distributed systems engineer specializing in high-throughput streaming architectures, Kafka, and Byzantine fault resilience.');
-  const [githubUrl, setGithubUrl] = useState('https://github.com/alex-cloudarch');
-  const [linkedinUrl, setLinkedinUrl] = useState('https://linkedin.com/in/alex-morgan-arch');
+  const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
+  const [roleTitle, setRoleTitle] = useState('');
+  const [company, setCompany] = useState('');
+  const [bio, setBio] = useState('');
+  const [githubUrl, setGithubUrl] = useState('');
+  const [linkedinUrl, setLinkedinUrl] = useState('');
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
   // Form State: Learning Preferences
   const [weeklyGoalHours, setWeeklyGoalHours] = useState(8);
@@ -77,26 +79,126 @@ export default function SettingsPage() {
   const [weeklyEmailDigest, setWeeklyEmailDigest] = useState(false);
 
   useEffect(() => {
+    let active = true;
     const unsubscribe = onAuthStateChanged(auth, (user: any) => {
-      if (user) {
+      if (user && active) {
         setCurrentUser(user);
-        if (user.displayName) setName(user.displayName);
-        if (user.email) setEmail(user.email);
+        if (user.displayName) setName((prev) => prev || user.displayName);
+        if (user.email) setEmail((prev) => prev || user.email);
       }
     });
-    return () => unsubscribe();
+
+    fetch('/api/profile', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active || !data?.authenticated || !data?.profile) return;
+        const p = data.profile;
+        if (p.fullName) setName(p.fullName);
+        if (p.handle) setUsername(p.handle);
+        if (p.email) setEmail(p.email);
+        if (p.targetRole) {
+          setTargetRole(p.targetRole);
+          setRoleTitle(p.targetRole);
+        }
+        if (p.location) setCompany(p.location);
+        if (p.bio) setBio(p.bio);
+        if (p.githubUrl) setGithubUrl(p.githubUrl);
+        if (p.linkedinUrl) setLinkedinUrl(p.linkedinUrl);
+        if (typeof p.weeklyHours === 'number') setWeeklyGoalHours(p.weeklyHours);
+        if (p.preferences) {
+          if (typeof p.preferences.emailNotifs === 'boolean') setNotifyMilestones(p.preferences.emailNotifs);
+          if (typeof p.preferences.streakReminders === 'boolean') {
+            setDailyReminder(p.preferences.streakReminders);
+            setNotifyLeaderboard(p.preferences.streakReminders);
+          }
+          if (typeof p.preferences.communityAlerts === 'boolean') setNotifyMentorship(p.preferences.communityAlerts);
+          if (typeof p.preferences.marketingEmails === 'boolean') setWeeklyEmailDigest(p.preferences.marketingEmails);
+          if (p.preferences.kaiTone === 'concise' || p.preferences.kaiTone === 'socratic' || p.preferences.kaiTone === 'deep-dive') {
+            setKaiPersona(p.preferences.kaiTone);
+          }
+        }
+      })
+      .catch(() => null);
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     setIsSaving(true);
-    setTimeout(() => {
-      setIsSaving(false);
-      setToastMessage('Settings successfully saved and synced with Mentora cloud.');
+    try {
+      const res = await fetch('/api/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: name,
+          handle: username,
+          targetRole: targetRole || roleTitle,
+          location: company,
+          bio,
+          githubUrl,
+          linkedinUrl,
+          weeklyHours: Number(weeklyGoalHours) || 8,
+          preferences: {
+            emailNotifs: notifyMilestones,
+            streakReminders: dailyReminder || notifyLeaderboard,
+            communityAlerts: notifyMentorship,
+            marketingEmails: weeklyEmailDigest,
+            kaiTone: kaiPersona,
+          },
+        }),
+      });
+      if (!res.ok) throw new Error('Unable to save settings');
+      setToastMessage('Settings saved and synced to Firestore.');
       setTimeout(() => setToastMessage(null), 4000);
-    }, 600);
+    } catch (err: any) {
+      setToastMessage(err?.message || 'Sign in required to save settings to cloud.');
+      setTimeout(() => setToastMessage(null), 4000);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (isDeletingAccount) return;
+    setIsDeletingAccount(true);
+    try {
+      const res = await fetch('/api/profile', { method: 'DELETE' });
+      if (!res.ok) throw new Error('Failed to delete account');
+      await signOut(auth).catch(() => null);
+      if (typeof window !== 'undefined') {
+        sessionStorage.removeItem('mentora_dashboard_active');
+        localStorage.removeItem('mentora_career_analysis');
+        window.location.href = '/login';
+      }
+    } catch (err: any) {
+      setToastMessage(err?.message || 'Unable to delete account right now.');
+      setDeleteConfirmOpen(false);
+    } finally {
+      setIsDeletingAccount(false);
+    }
   };
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isSendingReset, setIsSendingReset] = useState(false);
+
+  const handleSendPasswordReset = async () => {
+    const targetEmail = (currentUser?.email || email || '').trim();
+    if (!targetEmail || isSendingReset) return;
+    setIsSendingReset(true);
+    try {
+      await requestPasswordReset(targetEmail);
+      setToastMessage(`Password reset email dispatched to ${targetEmail}.`);
+      setTimeout(() => setToastMessage(null), 5000);
+    } catch (err: any) {
+      setToastMessage(err?.message || 'Unable to send password reset email right now.');
+      setTimeout(() => setToastMessage(null), 5000);
+    } finally {
+      setIsSendingReset(false);
+    }
+  };
 
   const handleSignOut = async () => {
     if (isLoggingOut) return;
@@ -645,13 +747,13 @@ export default function SettingsPage() {
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <button
-                      onClick={() => {
-                        setToastMessage('Password reset email dispatched to ' + (currentUser?.email || email));
-                      }}
-                      className="px-4 py-3 rounded-xl border text-xs font-bold text-left hover:border-orange-500/40 transition-all flex items-center justify-between"
+                      type="button"
+                      onClick={handleSendPasswordReset}
+                      disabled={isSendingReset}
+                      className="px-4 py-3 rounded-xl border text-xs font-bold text-left hover:border-orange-500/40 transition-all flex items-center justify-between cursor-pointer disabled:opacity-50"
                       style={{ background: inputBg, borderColor: inputBorder, color: textPrimary }}
                     >
-                      <span>Send Password Reset Email</span>
+                      <span>{isSendingReset ? 'Sending Reset Email...' : 'Send Password Reset Email'}</span>
                       <Mail className="w-4 h-4 text-[#FF6B35]" />
                     </button>
 
@@ -675,14 +777,33 @@ export default function SettingsPage() {
                     <p className="text-xs text-rose-400/80">
                       Deleting your account permanently revokes your cryptographic Skill Passport keys, milestone certificates, and leaderboard rank.
                     </p>
-                    <button
-                      onClick={() => {
-                        alert('To request account deletion, please contact compliance@mentora.dev or use the admin panel.');
-                      }}
-                      className="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition-all cursor-pointer"
-                    >
-                      Request Account Deletion
-                    </button>
+                    {!deleteConfirmOpen ? (
+                      <button
+                        type="button"
+                        onClick={() => setDeleteConfirmOpen(true)}
+                        className="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition-all cursor-pointer"
+                      >
+                        Request Account Deletion
+                      </button>
+                    ) : (
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <button
+                          type="button"
+                          onClick={handleDeleteAccount}
+                          disabled={isDeletingAccount}
+                          className="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition-all cursor-pointer disabled:opacity-50"
+                        >
+                          {isDeletingAccount ? 'Deleting Account...' : 'Confirm Permanent Deletion'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteConfirmOpen(false)}
+                          className="px-4 py-2 rounded-xl text-xs font-semibold border border-rose-500/30 text-rose-300 cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
