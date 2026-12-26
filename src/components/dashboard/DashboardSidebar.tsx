@@ -382,10 +382,20 @@ export default function DashboardSidebar() {
             <button
               id="dock-expand-sidebar-btn"
               onClick={() => setIsExpanded(true)}
-              className={`w-full h-full rounded-xl flex items-center justify-center transition-all duration-200 group cursor-pointer ${isBright
-                  ? 'text-stone-500 hover:text-[#EA580C] hover:bg-orange-500/10 hover:scale-110 active:scale-95'
-                  : 'text-stone-400 hover:text-[#FF6B35] hover:bg-white/10 hover:scale-110 active:scale-95'
-                }`}
+              style={{
+                color: isBright
+                  ? hoveredItem === 'expand-dock'
+                    ? '#EA580C'
+                    : '#57534E'
+                  : hoveredItem === 'expand-dock'
+                    ? '#FF6B35'
+                    : '#A8A29E',
+              }}
+              className={`w-full h-full rounded-xl flex items-center justify-center transition-all duration-200 group cursor-pointer ${
+                isBright
+                  ? 'hover:bg-[#FFE8D6] hover:scale-110 active:scale-95'
+                  : 'hover:bg-white/10 hover:scale-110 active:scale-95'
+              }`}
               title="Expand Sidebar"
             >
               <span className="transition-transform duration-200 group-hover:translate-x-0.5">
@@ -526,15 +536,18 @@ export default function DashboardSidebar() {
                 {/* Theme Toggle Button */}
                 <button
                   onClick={toggleTheme}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${isBright ? 'bg-orange-500/8 hover:bg-orange-500/15' : 'bg-white/5 hover:bg-white/10'
-                    }`}
-                  style={{ color: isBright ? '#44403C' : '#E7E5E4' }}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                    isBright
+                      ? 'bg-[#FFF0E5] hover:bg-[#FFE3CF] border border-[#FDBA74]/60'
+                      : 'bg-white/5 hover:bg-white/10'
+                  }`}
+                  style={{ color: isBright ? '#1C1917' : '#E7E5E4' }}
                 >
                   <span className="flex items-center gap-2">
                     {isBright ? <MoonIcon /> : <SunIcon />}
                     <span>{isBright ? 'Dark Mode' : 'Light Mode'}</span>
                   </span>
-                  <span className="text-[10px] uppercase font-mono tracking-wider text-[#FF6B35]">
+                  <span className="text-[10px] uppercase font-mono tracking-wider text-[#EA580C]">
                     {isBright ? 'Dark' : 'Light'}
                   </span>
                 </button>
