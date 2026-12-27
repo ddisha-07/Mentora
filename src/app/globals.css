@@ -146,14 +146,14 @@ html.bright .bg-retro-grid {
 /* --------------------------------------------------------------------------
    Global Bright Mode Semantic Color Overrides (Warm Sand, Cream & Dark Stone)
    -------------------------------------------------------------------------- */
-html.bright .bg-\[\#080604\],
-html.bright .bg-\[\#070503\],
-html.bright .bg-\[\#060403\] {
+html.bright .bg-\[\#080604\]:not([data-dark-card="true"] *),
+html.bright .bg-\[\#070503\]:not([data-dark-card="true"] *),
+html.bright .bg-\[\#060403\]:not([data-dark-card="true"] *) {
   background-color: #FAF4EE !important;
   color: #000000 !important;
 }
 
-html.bright .text-\[\#fff7ed\] {
+html.bright .text-\[\#fff7ed\]:not([data-dark-card="true"] *) {
   color: #000000 !important;
 }
 
@@ -211,6 +211,11 @@ html.bright [data-dark-card="true"] .text-white {
 [data-dark-card="true"] .text-zinc-400,
 html.bright [data-dark-card="true"] .text-zinc-400 {
   color: #A1A1AA !important;
+}
+
+[data-dark-card="true"] .text-zinc-500,
+html.bright [data-dark-card="true"] .text-zinc-500 {
+  color: #71717A !important;
 }
 
 [data-dark-card="true"] .text-zinc-300,

@@ -32,10 +32,10 @@ const XpContext = createContext<XpContextType | null>(null);
 
 export function XpProvider({ children }: { children: ReactNode }) {
   const [xpData, setXpData] = useState<UserXpData>({
-    totalXp: 180,
-    level: 2,
-    streakDays: 3,
-    lastActiveDate: new Date().toISOString().slice(0, 10),
+    totalXp: 0,
+    level: 1,
+    streakDays: 0,
+    lastActiveDate: "",
     history: [],
   });
   const [levelUpNotification, setLevelUpNotification] = useState<{ newLevel: number; pointsGained: number } | null>(null);
@@ -100,13 +100,13 @@ export function useXp() {
   if (!context) {
     // Fallback for components rendered outside provider
     return {
-      xpData: { totalXp: 180, level: 2, streakDays: 3, lastActiveDate: "", history: [] },
-      totalXp: 180,
-      level: 2,
-      levelProgress: 40,
-      currentLevelXp: 80,
-      nextLevelXp: 200,
-      streakDays: 3,
+      xpData: { totalXp: 0, level: 1, streakDays: 0, lastActiveDate: "", history: [] },
+      totalXp: 0,
+      level: 1,
+      levelProgress: 0,
+      currentLevelXp: 0,
+      nextLevelXp: 100,
+      streakDays: 0,
       history: [],
       awardXp: () => {},
       levelUpNotification: null,

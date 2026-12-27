@@ -141,7 +141,7 @@ export default function SkillPassportPage() {
                 type="button"
                 onClick={handleExportPDF}
                 disabled={!passport}
-                className="px-5 py-2.5 rounded-xl font-bold text-xs shadow-lg transition-all active:scale-95 flex items-center gap-2 bg-gradient-to-r from-[#FF6B35] to-[#E85D2C] text-white hover:brightness-110 shadow-orange-500/20 disabled:opacity-50 cursor-pointer"
+                className="px-5 py-2.5 rounded-xl font-bold text-xs shadow-lg transition-all active:scale-95 flex items-center gap-2 bg-gradient-to-r from-[#FF6B35] to-[#E85D2C] text-white btn-white-text hover:brightness-110 shadow-orange-500/20 disabled:opacity-50 cursor-pointer"
               >
                 <FileText className="w-3.5 h-3.5" />
                 <span>Export Certificate (PDF)</span>
@@ -173,80 +173,159 @@ export default function SkillPassportPage() {
             <>
               {/* Cryptographic Passport ID Hero Card */}
               <div
+                data-dark-card={isBright ? undefined : 'true'}
                 className="relative overflow-hidden rounded-3xl p-6 sm:p-8 border shadow-2xl transition-all"
                 style={{
                   background: isBright
-                    ? 'linear-gradient(135deg, #1C1510 0%, #291D16 50%, #17110C 100%)'
+                    ? 'linear-gradient(135deg, #FFFFFF 0%, #FFF7EE 55%, #FFEDD5 100%)'
                     : 'linear-gradient(135deg, #180e07 0%, #20130a 50%, #0d0805 100%)',
-                  borderColor: 'rgba(255,107,53,0.35)',
-                  color: '#FFF8F0',
+                  borderColor: isBright ? 'rgba(234,88,12,0.28)' : 'rgba(255,107,53,0.35)',
+                  color: isBright ? '#1C1917' : '#FFF8F0',
+                  boxShadow: isBright
+                    ? '0 18px 42px -12px rgba(234,88,12,0.18), 0 4px 12px rgba(0,0,0,0.04)'
+                    : undefined,
                 }}
               >
-                <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-orange-500/25 via-amber-500/15 to-transparent blur-3xl pointer-events-none" />
+                <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-orange-500/20 via-amber-500/10 to-transparent blur-3xl pointer-events-none" />
 
                 <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
                   <div className="space-y-4 max-w-2xl">
                     <div className="flex items-center gap-2.5 flex-wrap">
-                      <span className="text-[11px] font-mono font-bold tracking-widest px-3 py-1 rounded-full bg-orange-500/25 text-orange-300 border border-orange-500/40">
+                      <span
+                        className={`text-[11px] font-mono font-bold tracking-widest px-3 py-1 rounded-full border ${
+                          isBright
+                            ? 'bg-[#FFF0E5] text-[#C2410C] border-[#FDBA74]'
+                            : 'bg-orange-500/25 text-orange-300 border-orange-500/40'
+                        }`}
+                      >
                         PASSPORT ID: {passport.passportId}
                       </span>
-                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      <span
+                        className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border flex items-center gap-1 ${
+                          isBright
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                        }`}
+                      >
+                        <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${isBright ? 'bg-emerald-500' : 'bg-emerald-400'}`} />
                         {passport.verifiedSkills.length > 0 ? 'CRYPTOGRAPHICALLY VALIDATED' : 'READY FOR FIRST EVALUATION'}
                       </span>
                     </div>
 
                     <div>
-                      <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+                      <h2
+                        className="text-2xl sm:text-3xl font-black tracking-tight"
+                        style={{ color: isBright ? '#1C1917' : '#FFFFFF' }}
+                      >
                         {passport.holderName}
                       </h2>
-                      <p className="text-xs sm:text-sm font-mono text-orange-400 mt-0.5">
+                      <p
+                        className="text-xs sm:text-sm font-mono mt-0.5 font-semibold"
+                        style={{ color: isBright ? '#EA580C' : '#FB923C' }}
+                      >
                         Target Role: {passport.targetRole} • {passport.experienceLevel} Tier
                       </p>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 text-xs border-t border-orange-500/20">
+                    <div
+                      className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 text-xs border-t"
+                      style={{ borderColor: isBright ? 'rgba(234,88,12,0.18)' : 'rgba(249,115,22,0.2)' }}
+                    >
                       <div>
-                        <span className="text-[10px] text-zinc-400 uppercase font-mono">Issued On</span>
-                        <p className="font-semibold text-zinc-200">{passport.issuedOn}</p>
+                        <span
+                          className="text-[10px] uppercase font-mono block"
+                          style={{ color: isBright ? '#78716C' : '#A1A1AA' }}
+                        >
+                          Issued On
+                        </span>
+                        <p
+                          className="font-semibold"
+                          style={{ color: isBright ? '#1C1917' : '#E4E4E7' }}
+                        >
+                          {passport.issuedOn}
+                        </p>
                       </div>
                       <div>
-                        <span className="text-[10px] text-zinc-400 uppercase font-mono">Valid Thru</span>
-                        <p className="font-semibold text-zinc-200">{passport.validThru}</p>
+                        <span
+                          className="text-[10px] uppercase font-mono block"
+                          style={{ color: isBright ? '#78716C' : '#A1A1AA' }}
+                        >
+                          Valid Thru
+                        </span>
+                        <p
+                          className="font-semibold"
+                          style={{ color: isBright ? '#1C1917' : '#E4E4E7' }}
+                        >
+                          {passport.validThru}
+                        </p>
                       </div>
                       <div>
-                        <span className="text-[10px] text-zinc-400 uppercase font-mono">Verified Skills</span>
-                        <p className="font-semibold text-orange-400 font-mono">
+                        <span
+                          className="text-[10px] uppercase font-mono block"
+                          style={{ color: isBright ? '#78716C' : '#A1A1AA' }}
+                        >
+                          Verified Skills
+                        </span>
+                        <p
+                          className="font-semibold font-mono"
+                          style={{ color: isBright ? '#EA580C' : '#FB923C' }}
+                        >
                           {passport.verifiedSkills.length} {passport.verifiedSkills.length === 1 ? 'Competency' : 'Competencies'}
                         </p>
                       </div>
                       <div>
-                        <span className="text-[10px] text-zinc-400 uppercase font-mono">Average Evaluation</span>
-                        <p className="font-semibold text-emerald-400 font-mono">
+                        <span
+                          className="text-[10px] uppercase font-mono block"
+                          style={{ color: isBright ? '#78716C' : '#A1A1AA' }}
+                        >
+                          Average Evaluation
+                        </span>
+                        <p
+                          className="font-semibold font-mono"
+                          style={{ color: isBright ? '#047857' : '#34D399' }}
+                        >
                           {passport.verifiedSkills.length > 0 ? `${passport.averageScore}% (Passed)` : '0% (No attempts)'}
                         </p>
                       </div>
                     </div>
 
-                    <p className="text-[11px] font-mono text-zinc-400 truncate">
-                      SHA-256 Signature: <span className="text-zinc-300">{passport.signature}</span>
+                    <p
+                      className="text-[11px] font-mono truncate"
+                      style={{ color: isBright ? '#78716C' : '#A1A1AA' }}
+                    >
+                      SHA-256 Signature:{' '}
+                      <span style={{ color: isBright ? '#44403C' : '#D4D4D8' }}>{passport.signature}</span>
                     </p>
                   </div>
 
-                  <div className="flex flex-col items-center justify-center p-6 rounded-2xl bg-black/40 border border-orange-500/30 shrink-0 text-center space-y-2">
+                  <div
+                    className={`flex flex-col items-center justify-center p-6 rounded-2xl border shrink-0 text-center space-y-2 ${
+                      isBright
+                        ? 'bg-[#FFFDF9] border-[#FDBA74]/70 shadow-sm'
+                        : 'bg-black/40 border-orange-500/30'
+                    }`}
+                  >
                     <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-amber-500 via-orange-500 to-yellow-400 flex items-center justify-center text-3xl shadow-xl shadow-orange-500/30">
                       <Shield className="w-10 h-10 text-white" />
                     </div>
                     <div>
-                      <span className="text-xs font-black uppercase tracking-widest text-amber-300 block">
+                      <span
+                        className="text-xs font-black uppercase tracking-widest block"
+                        style={{ color: isBright ? '#C2410C' : '#FCD34D' }}
+                      >
                         SEAL OF MASTERY
                       </span>
-                      <span className="text-[10px] text-zinc-400 font-mono">{passport.totalXp.toLocaleString()} Total XP</span>
+                      <span
+                        className="text-[10px] font-mono"
+                        style={{ color: isBright ? '#57534E' : '#A1A1AA' }}
+                      >
+                        {passport.totalXp.toLocaleString()} Total XP
+                      </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => setShareModalOpen(true)}
-                      className="mt-2 text-xs text-orange-400 hover:text-orange-300 underline font-semibold cursor-pointer"
+                      className="mt-2 text-xs text-[#EA580C] hover:text-[#C2410C] underline font-semibold cursor-pointer"
                     >
                       Verify Proof Matrix →
                     </button>
@@ -280,7 +359,7 @@ export default function SkillPassportPage() {
                     </p>
                     <Link
                       href="/dashboard/leaderboard"
-                      className="inline-block mt-2 px-4 py-2 rounded-xl text-xs font-bold bg-[#FF6B35] text-white"
+                      className="inline-block mt-2 px-4 py-2 rounded-xl text-xs font-bold bg-[#FF6B35] text-white btn-white-text"
                     >
                       Take Verification Quiz →
                     </Link>
@@ -431,7 +510,13 @@ export default function SkillPassportPage() {
               <p><strong>Evaluation Score:</strong> <span className="text-emerald-500 font-bold">{selectedProof.score}% (Passed &ge; 70% threshold)</span></p>
               <p><strong>Competency Tier:</strong> {selectedProof.level}</p>
               <p><strong>Evaluated Date:</strong> {selectedProof.evaluatedAt}</p>
-              <div className="p-3 rounded-xl bg-black/30 font-mono text-[11px] break-all border border-orange-500/20 text-zinc-300">
+              <div
+                className={`p-3 rounded-xl font-mono text-[11px] break-all border ${
+                  isBright
+                    ? 'bg-[#FFF3EB] border-[#FED7AA] text-[#44403C]'
+                    : 'bg-black/30 border-orange-500/20 text-zinc-300'
+                }`}
+              >
                 Proof Digest: {selectedProof.hash}
               </div>
             </div>
@@ -440,7 +525,7 @@ export default function SkillPassportPage() {
               <button
                 type="button"
                 onClick={() => setSelectedProof(null)}
-                className="px-5 py-2 rounded-xl text-xs font-bold bg-[#FF6B35] text-white shadow-md cursor-pointer"
+                className="px-5 py-2 rounded-xl text-xs font-bold bg-[#FF6B35] text-white btn-white-text shadow-md cursor-pointer"
               >
                 Close Audit
               </button>
@@ -485,7 +570,7 @@ export default function SkillPassportPage() {
                   copyVerificationLink();
                   setShareModalOpen(false);
                 }}
-                className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-[#FF6B35] text-white cursor-pointer"
+                className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-[#FF6B35] text-white btn-white-text cursor-pointer"
               >
                 Copy Link
               </button>

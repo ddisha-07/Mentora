@@ -126,16 +126,22 @@ export default function BlogsPage() {
           {/* Search & Category Filter Navigation */}
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 max-w-4xl mx-auto">
             {/* Category Filter Pills */}
-            <div className="flex flex-wrap items-center justify-center gap-1.5 p-1 rounded-2xl border backdrop-blur-md transition-colors w-full sm:w-auto bg-black/10 border-orange-950/20">
+            <div
+              className={`flex flex-wrap items-center justify-center gap-1.5 p-1 rounded-2xl border backdrop-blur-md transition-colors w-full sm:w-auto ${
+                isBright
+                  ? 'bg-[#FFF3EB]/90 border-[#FED7AA]'
+                  : 'bg-black/10 border-orange-950/20'
+              }`}
+            >
               {categories.map((cat) => (
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
                   className={`px-3.5 py-1.5 rounded-xl text-xs font-mono font-bold transition-all duration-200 cursor-pointer ${
                     selectedCategory === cat
-                      ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md shadow-orange-500/20 scale-102'
+                      ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white btn-white-text shadow-md shadow-orange-500/20 scale-102'
                       : isBright
-                      ? 'text-[#57534E] hover:text-[#EA580C] hover:bg-white/60'
+                      ? 'text-[#57534E] hover:text-[#EA580C] hover:bg-white/70'
                       : 'text-zinc-400 hover:text-orange-300 hover:bg-white/5'
                   }`}
                 >
@@ -233,15 +239,15 @@ export default function BlogsPage() {
             );
 
             // Dossier folder styling
-            let cardBg = '#0e0a07';
-            let cardBorder = 'rgba(234, 88, 12, 0.25)';
-            let titleColor = '#FFFFFF';
-            let kickerColor = '#F97316';
-            let descColor = '#D4D4D8';
-            let actionTextColor = '#FB923C';
-            let actionBorderColor = '#FB923C';
-            let secondaryTabBg = '#0e0a07';
-            let secondaryTabTextColor = '#A1A1AA';
+            let cardBg = isBright ? '#FFFFFF' : '#0e0a07';
+            let cardBorder = isBright ? '#E5D7CB' : 'rgba(234, 88, 12, 0.25)';
+            let titleColor = isBright ? '#1C1917' : '#FFFFFF';
+            let kickerColor = isBright ? '#EA580C' : '#F97316';
+            let descColor = isBright ? '#57534E' : '#D4D4D8';
+            let actionTextColor = isBright ? '#EA580C' : '#FB923C';
+            let actionBorderColor = isBright ? '#EA580C' : '#FB923C';
+            let secondaryTabBg = isBright ? '#FFF7ED' : '#0e0a07';
+            let secondaryTabTextColor = isBright ? '#57534E' : '#A1A1AA';
 
             if (isWarmAmber) {
               // Vibrant amber folder card exactly matching reference Card 2
@@ -255,19 +261,25 @@ export default function BlogsPage() {
               secondaryTabBg = '#F59E0B';
               secondaryTabTextColor = '#180E07';
             } else if (isWarmParchment) {
-              cardBg = isBright ? '#FFF7ED' : '#1a110a';
+              cardBg = isBright ? '#FFFBF5' : '#1a110a';
               cardBorder = isBright ? '#FED7AA' : 'rgba(245, 158, 11, 0.3)';
               titleColor = isBright ? '#1C1917' : '#FFFFFF';
               kickerColor = '#EA580C';
               descColor = isBright ? '#57534E' : '#D4D4D8';
               actionTextColor = '#EA580C';
               actionBorderColor = '#EA580C';
-              secondaryTabBg = cardBg;
+              secondaryTabBg = isBright ? '#FFF7ED' : cardBg;
               secondaryTabTextColor = isBright ? '#78716C' : '#A1A1AA';
             } else if (isDeepEspresso) {
-              cardBg = '#140c07';
-              cardBorder = 'rgba(234, 88, 12, 0.35)';
-              secondaryTabBg = '#140c07';
+              cardBg = isBright ? '#FFF7ED' : '#140c07';
+              cardBorder = isBright ? '#FDBA74' : 'rgba(234, 88, 12, 0.35)';
+              titleColor = isBright ? '#1C1917' : '#FFFFFF';
+              kickerColor = isBright ? '#C2410C' : '#F97316';
+              descColor = isBright ? '#44403C' : '#D4D4D8';
+              actionTextColor = isBright ? '#C2410C' : '#FB923C';
+              actionBorderColor = isBright ? '#C2410C' : '#FB923C';
+              secondaryTabBg = isBright ? '#FFEDD5' : '#140c07';
+              secondaryTabTextColor = isBright ? '#78350F' : '#A1A1AA';
             }
 
             return (
@@ -370,10 +382,18 @@ export default function BlogsPage() {
                               style={{
                                 backgroundColor: isWarmAmber
                                   ? 'rgba(0,0,0,0.08)'
+                                  : isBright
+                                  ? '#FFF0E5'
                                   : 'rgba(255,255,255,0.08)',
-                                color: isWarmAmber ? '#180E07' : '#CBD5E1',
+                                color: isWarmAmber
+                                  ? '#180E07'
+                                  : isBright
+                                  ? '#C2410C'
+                                  : '#CBD5E1',
                                 borderColor: isWarmAmber
                                   ? 'rgba(0,0,0,0.15)'
+                                  : isBright
+                                  ? '#FDBA74'
                                   : 'rgba(255,255,255,0.15)',
                               }}
                             >
@@ -387,7 +407,9 @@ export default function BlogsPage() {
                         <button
                           type="button"
                           onClick={() => setActiveArticle(article)}
-                          className="group/btn inline-flex items-center gap-2 text-xs sm:text-sm font-mono font-black uppercase tracking-wider pb-0.5 border-b-2 transition-all cursor-pointer hover:gap-3"
+                          className={`group/btn inline-flex items-center gap-2 text-xs sm:text-sm font-mono font-black uppercase tracking-wider pb-0.5 border-b-2 transition-all cursor-pointer hover:gap-3 ${
+                            isWarmAmber ? 'text-[#180E07]' : 'text-[#EA580C]'
+                          }`}
                           style={{
                             color: actionTextColor,
                             borderColor: actionBorderColor,
@@ -435,11 +457,12 @@ export default function BlogsPage() {
 
                         {/* The Framed Photo / Card */}
                         <div
+                          data-dark-card="true"
                           onClick={() => setActiveArticle(article)}
                           className="relative overflow-hidden rounded-xl border shadow-2xl transition-transform duration-300 group-hover/mockup:scale-[1.01] cursor-pointer"
                           style={{
                             backgroundColor: '#0a0705',
-                            borderColor: isWarmAmber ? '#D97706' : 'rgba(255,255,255,0.12)',
+                            borderColor: isWarmAmber ? '#D97706' : isBright ? 'rgba(234,88,12,0.22)' : 'rgba(255,255,255,0.12)',
                           }}
                         >
                           {/* Rich Visual Mockups Based on Article Number */}
@@ -714,7 +737,7 @@ export default function BlogsPage() {
                 setSelectedCategory('All');
                 setSearchQuery('');
               }}
-              className="px-4 py-2 rounded-xl bg-orange-500 text-white font-mono text-xs font-bold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-orange-500 text-white btn-white-text font-mono text-xs font-bold cursor-pointer"
             >
               Reset Filters
             </button>

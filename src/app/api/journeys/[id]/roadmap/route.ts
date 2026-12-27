@@ -1,11 +1,68 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { adminDb } from '@/utils/firebase/admin';
+import { adminDb, FieldValue } from '@/utils/firebase/admin';
 import { requireUser } from '@/lib/firestore/backendHelpers';
+import { mockCourses } from '@/lib/admin/data/mockCourses';
 
 const LEVEL_NAMES: Record<number, string> = {
   1: 'Days 1–30 · Foundations & Core Gaps',
   2: 'Days 31–60 · Applied Architecture',
   3: 'Days 61–90 · Mastery & Specialization',
+};
+
+const PRESET_JOURNEYS: Record<
+  string,
+  { title: string; role: string; level: string; topics: string[] }
+> = {
+  demo: {
+    title: 'Full-Stack Cloud Architect',
+    role: 'Lead Cloud Architect',
+    level: 'intermediate',
+    topics: [
+      'Core Cloud Resilience & Multi-Region VPCs',
+      'Distributed Event-Driven Systems & Kafka',
+      'Zero-Downtime Terraform & Kubernetes',
+    ],
+  },
+  'backend-spec': {
+    title: 'Senior Backend & Distributed Systems Specialist',
+    role: 'Staff Backend Engineer',
+    level: 'intermediate',
+    topics: [
+      'Concurrency Models & Distributed Locks',
+      'PostgreSQL Partitioning & Indexing Internals',
+      'High-Throughput gRPC & Kafka Pipelines',
+    ],
+  },
+  'ai-engineer': {
+    title: 'AI Systems & LLM Application Engineer',
+    role: 'Applied AI Engineer',
+    level: 'intermediate',
+    topics: [
+      'Production RAG Pipelines & Embeddings',
+      'Agentic Workflows & Tool Calling',
+      'LLM Evaluation Telemetry & Guardrails',
+    ],
+  },
+  'devops-lead': {
+    title: 'DevOps & Cloud-Native Platform Lead',
+    role: 'Platform Engineering Lead',
+    level: 'intermediate',
+    topics: [
+      'Kubernetes Control Planes & Helm Charts',
+      'GitOps Delivery with ArgoCD',
+      'OpenTelemetry & Prometheus Observability',
+    ],
+  },
+  'frontend-architect': {
+    title: 'Frontend Performance & Design Systems Architect',
+    role: 'Staff Frontend Engineer',
+    level: 'intermediate',
+    topics: [
+      'Enterprise Design Tokens & Accessibility',
+      'Next.js Server Components & Streaming',
+      'Core Web Vitals & Bundle Diagnostics',
+    ],
+  },
 };
 
 export async function GET(
@@ -69,6 +126,209 @@ export async function GET(
     }
 
     if (!courseDocData || !courseDocId) {
+      // 1. Recover from saved CareerLens skill_gap_reports if course creation didn't finish in time
+      const reportsSnap = await adminDb
+        .collection('skill_gap_reports')
+        .where('userId', '==', userId)
+        .get()
+        .catch(() => null);
+
+      const userReports = (reportsSnap?.docs || [])
+        .map((d: any) => d.data())
+        .filter((r: any) => r?.plan)
+        .sort(
+          (a: any, b: any) =>
+            new Date(b?.createdAt || 0).getTime() - new Date(a?.createdAt || 0).getTime()
+        );
+
+      const matchedReport =
+        userReports.find((r: any) => r.journeyId === id) ||
+        (id === 'active' ? userReports[0] : userReports[0]);
+
+      if (matchedReport?.plan) {
+        const resolvedCourseId = id !== 'active' ? id : matchedReport.journeyId || `cl_${Date.now()}`;
+        const horizonItems = [
+          ...(Array.isArray(matchedReport.plan.days30)
+            ? matchedReport.plan.days30.map((item: any) => ({ ...item, tier: 1 }))
+            : []),
+          ...(Array.isArray(matchedReport.plan.days60)
+            ? matchedReport.plan.days60.map((item: any) => ({ ...item, tier: 2 }))
+            : []),
+          ...(Array.isArray(matchedReport.plan.days90)
+            ? matchedReport.plan.days90.map((item: any) => ({ ...item, tier: 3 }))
+            : []),
+        ];
+
+        const levelsMap: Record<number, any[]> = { 1: [], 2: [], 3: [] };
+        const backfillBatch = adminDb.batch();
+        const courseRef = adminDb.collection('courses').doc(resolvedCourseId);
+        backfillBatch.set(
+          courseRef,
+          {
+            title: `${matchedReport.targetTitle || 'CareerLens'} 30/60/90 Roadmap`,
+            description: matchedReport.narrative?.executiveSummary || 'Personalized CareerLens roadmap.',
+            category: matchedReport.fieldOfInterest || 'AI & Engineering',
+            difficulty: String(matchedReport.currentLevel || 'intermediate').toLowerCase(),
+            status: 'published',
+            createdBy: userId,
+            xpCount: Math.max(1, horizonItems.length) * 100,
+            createdAt: FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
+        backfillBatch.set(
+          adminDb.collection('user_courses').doc(`${userId}_${resolvedCourseId}`),
+          {
+            userId,
+            courseId: resolvedCourseId,
+            status: 'in_progress',
+            progress: 0,
+            completedModuleIds: [],
+            enrolledAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
+
+        horizonItems.forEach((item: any, idx: number) => {
+          const modId = `${resolvedCourseId}_mod_${idx + 1}`;
+          const tier = [1, 2, 3].includes(item.tier) ? item.tier : 1;
+          const title = item.resource?.title || `Module ${idx + 1}`;
+          const desc = `${item.resource?.description || 'Core gap milestone'} (Covers: ${(item.gapCoverage || []).join(', ')})`;
+
+          backfillBatch.set(
+            adminDb.collection('modules').doc(modId),
+            {
+              courseId: resolvedCourseId,
+              title,
+              description: desc,
+              displayOrder: idx + 1,
+              tier,
+              horizon: item.horizon || `days${tier * 30}`,
+              xp: 100,
+              estimatedTime: (Number(item.estimatedHours) || 6) * 60,
+              status: 'active',
+              createdAt: FieldValue.serverTimestamp(),
+            },
+            { merge: true }
+          );
+
+          levelsMap[tier].push({
+            id: modId,
+            journeyId: resolvedCourseId,
+            courseId: resolvedCourseId,
+            title,
+            skill: `${String(item.horizon || 'ROADMAP').toUpperCase()} · ${title}`,
+            description: desc,
+            level: tier,
+            order: idx + 1,
+            estimatedHours: Number(item.estimatedHours) || 6,
+            status: idx === 0 ? 'available' : 'locked',
+            completedAt: null,
+          });
+        });
+
+        await backfillBatch.commit().catch(() => null);
+
+        return NextResponse.json({
+          journey: {
+            id: resolvedCourseId,
+            title: `${matchedReport.targetTitle || 'CareerLens'} 30/60/90 Roadmap`,
+            role: matchedReport.fieldOfInterest || 'Personalized Track',
+            level: String(matchedReport.currentLevel || 'intermediate').toLowerCase(),
+            totalModules: horizonItems.length,
+          },
+          levels: [1, 2, 3].map((lvl) => ({
+            level: lvl,
+            name: LEVEL_NAMES[lvl] || `Level ${lvl}`,
+            modules: levelsMap[lvl] || [],
+          })),
+        });
+      }
+
+      // 2. Fallback to catalog mockCourses or preset journey tracks (e.g., 'crs_1', 'demo', 'backend-spec')
+      const mockCourse = mockCourses.find((c) => c.id === id);
+      if (mockCourse) {
+        const levelsMap: Record<number, any[]> = { 1: [], 2: [], 3: [] };
+        (mockCourse.modules || []).forEach((mod: any, idx: number) => {
+          const lvl = idx < 2 ? 1 : idx < 4 ? 2 : 3;
+          levelsMap[lvl].push({
+            id: mod.id || `${mockCourse.id}_mod_${idx + 1}`,
+            journeyId: mockCourse.id,
+            courseId: mockCourse.id,
+            title: mod.title,
+            description: mod.tagline || mod.content?.summary || mockCourse.description,
+            level: lvl,
+            order: idx + 1,
+            estimatedHours: 4,
+            xpPoints: 100,
+            status: idx === 0 ? 'available' : 'locked',
+            video: mod.video,
+            flashcards: mod.flashcards,
+            completedAt: null,
+          });
+        });
+
+        return NextResponse.json({
+          journey: {
+            id: mockCourse.id,
+            title: mockCourse.title,
+            role: mockCourse.category,
+            level: mockCourse.level,
+            totalModules: mockCourse.modules?.length || 0,
+          },
+          levels: [1, 2, 3].map((lvl) => ({
+            level: lvl,
+            name: LEVEL_NAMES[lvl] || `Level ${lvl}`,
+            modules: levelsMap[lvl] || [],
+          })),
+        });
+      }
+
+      const preset = PRESET_JOURNEYS[id];
+      const ucSnap = await adminDb.collection('user_courses').doc(`${userId}_${id}`).get().catch(() => null);
+      if (preset || ucSnap?.exists) {
+        const ucData = ucSnap?.data() || {};
+        const title = preset?.title || ucData.courseTitle || 'Personalized Learning Roadmap';
+        const role = preset?.role || ucData.courseCategory || 'Career Track';
+        const topics = preset?.topics || [
+          `${title}: Core Foundations`,
+          `${title}: Applied Architecture`,
+          `${title}: Production Mastery Gate`,
+        ];
+
+        const levels = topics.map((topic, idx) => ({
+          level: idx + 1,
+          name: LEVEL_NAMES[idx + 1] || `Level ${idx + 1}`,
+          modules: [
+            {
+              id: `${id}_mod_${idx + 1}`,
+              journeyId: id,
+              courseId: id,
+              title: topic,
+              description: ucData.courseDescription || `Master ${topic} through guided drills and checkpoint evaluations.`,
+              level: idx + 1,
+              order: idx + 1,
+              estimatedHours: 6,
+              xpPoints: 100,
+              status: idx === 0 ? 'available' : 'locked',
+              completedAt: null,
+            },
+          ],
+        }));
+
+        return NextResponse.json({
+          journey: {
+            id,
+            title,
+            role,
+            level: preset?.level || 'intermediate',
+            totalModules: topics.length,
+          },
+          levels,
+        });
+      }
+
       return NextResponse.json(
         { error: 'No active journey found. Please complete onboarding first.' },
         { status: 404 }

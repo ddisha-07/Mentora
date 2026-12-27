@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Script from 'next/script';
 import { Geist, Geist_Mono, Pixelify_Sans, Press_Start_2P } from 'next/font/google';
 import './globals.css';
 
@@ -54,27 +55,23 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@700;900&family=Press+Start+2P&family=Silkscreen:wght@700&display=swap"
           rel="stylesheet"
         />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              try {
-                if (localStorage.getItem('mentora_theme') === 'bright') {
-                  document.documentElement.classList.remove('dark');
-                  document.documentElement.classList.add('bright');
-                  document.documentElement.setAttribute('data-theme', 'bright');
-                  document.documentElement.style.colorScheme = 'light';
-                } else {
-                  document.documentElement.classList.remove('bright');
-                  document.documentElement.classList.add('dark');
-                  document.documentElement.setAttribute('data-theme', 'dark');
-                  document.documentElement.style.colorScheme = 'dark';
-                }
-              } catch (e) {}
-            `,
-          }}
-        />
       </head>
       <body suppressHydrationWarning className="min-h-full flex flex-col bg-[#080604] bright:bg-[#FAF4EE] text-slate-100 transition-colors duration-200">
+        <Script id="mentora-theme-init" strategy="beforeInteractive">
+          {`try {
+            if (localStorage.getItem('mentora_theme') === 'bright') {
+              document.documentElement.classList.remove('dark');
+              document.documentElement.classList.add('bright');
+              document.documentElement.setAttribute('data-theme', 'bright');
+              document.documentElement.style.colorScheme = 'light';
+            } else {
+              document.documentElement.classList.remove('bright');
+              document.documentElement.classList.add('dark');
+              document.documentElement.setAttribute('data-theme', 'dark');
+              document.documentElement.style.colorScheme = 'dark';
+            }
+          } catch (e) {}`}
+        </Script>
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

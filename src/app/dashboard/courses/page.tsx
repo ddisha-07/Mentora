@@ -582,14 +582,20 @@ export default function CoursesPage() {
 
           {/* Toast Alert */}
           {toastMessage && (
-            <div className="p-4 rounded-2xl bg-orange-950/90 border border-orange-500/70 text-orange-200 text-sm font-medium shadow-2xl flex items-center justify-between animate-in fade-in slide-in-from-top-3">
+            <div
+              className={`p-4 rounded-2xl border text-sm font-medium shadow-2xl flex items-center justify-between animate-in fade-in slide-in-from-top-3 ${
+                isBright
+                  ? 'bg-[#FFF3EB] border-[#FDBA74] text-[#9A3412]'
+                  : 'bg-orange-950/90 border-orange-500/70 text-orange-200'
+              }`}
+            >
               <span className="flex items-center gap-2">
-                <GraduationCap className="w-4 h-4 text-orange-400 shrink-0" />
+                <GraduationCap className="w-4 h-4 text-orange-500 shrink-0" />
                 <span>{toastMessage}</span>
               </span>
               <button
                 onClick={() => setToastMessage(null)}
-                className="text-orange-400 hover:text-white font-bold ml-4"
+                className="text-orange-500 hover:text-orange-700 font-bold ml-4"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -627,12 +633,26 @@ export default function CoursesPage() {
                   }}
                   className={`px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
                     viewMode === 'recommended'
-                      ? 'bg-white text-zinc-900 shadow-sm'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                      ? isBright
+                        ? 'btn-white-text shadow-sm'
+                        : 'shadow-sm'
+                      : ''
                   }`}
                   style={{
-                    background: viewMode === 'recommended' ? (isBright ? '#1C1917' : '#FFFFFF') : 'transparent',
-                    color: viewMode === 'recommended' ? (isBright ? '#FFFFFF' : '#1C1917') : undefined,
+                    background:
+                      viewMode === 'recommended'
+                        ? isBright
+                          ? '#1C1917'
+                          : '#FFFFFF'
+                        : 'transparent',
+                    color:
+                      viewMode === 'recommended'
+                        ? isBright
+                          ? '#FFFFFF'
+                          : '#1C1917'
+                        : isBright
+                          ? '#57534E'
+                          : '#A1A1AA',
                   }}
                 >
                   Recommended Courses
@@ -645,12 +665,26 @@ export default function CoursesPage() {
                   }}
                   className={`px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
                     viewMode === 'saved'
-                      ? 'bg-white text-zinc-900 shadow-sm'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                      ? isBright
+                        ? 'btn-white-text shadow-sm'
+                        : 'shadow-sm'
+                      : ''
                   }`}
                   style={{
-                    background: viewMode === 'saved' ? (isBright ? '#1C1917' : '#FFFFFF') : 'transparent',
-                    color: viewMode === 'saved' ? (isBright ? '#FFFFFF' : '#1C1917') : undefined,
+                    background:
+                      viewMode === 'saved'
+                        ? isBright
+                          ? '#1C1917'
+                          : '#FFFFFF'
+                        : 'transparent',
+                    color:
+                      viewMode === 'saved'
+                        ? isBright
+                          ? '#FFFFFF'
+                          : '#1C1917'
+                        : isBright
+                          ? '#57534E'
+                          : '#A1A1AA',
                   }}
                 >
                   Saved Courses
@@ -683,7 +717,9 @@ export default function CoursesPage() {
               <button
                 type="button"
                 onClick={() => setEnrollModalOpen(true)}
-                className="px-4 py-2 rounded-full text-xs font-bold transition-all active:scale-95 shadow-md flex items-center gap-1.5 shrink-0"
+                className={`px-4 py-2 rounded-full text-xs font-bold transition-all active:scale-95 shadow-md flex items-center gap-1.5 shrink-0 ${
+                  isBright ? 'btn-white-text' : ''
+                }`}
                 style={{
                   background: isBright ? '#1C1917' : '#FFFFFF',
                   color: isBright ? '#FFFFFF' : '#1C1917',
@@ -715,17 +751,21 @@ export default function CoursesPage() {
                 {/* FANNED CARD DECK (Overlapping phone-proportioned vertical cards) */}
                 <div className="relative h-[340px] sm:h-[360px] w-full overflow-x-auto overflow-y-visible flex items-center py-4 px-2" style={{ scrollbarWidth: 'none' }}>
                   {displayedCourses.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center w-full h-[280px] rounded-3xl border border-dashed border-orange-500/30 p-8 text-center bg-black/20">
-                      <Bookmark className="w-10 h-10 text-orange-400 mb-3" />
+                    <div
+                      className={`flex flex-col items-center justify-center w-full h-[280px] rounded-3xl border border-dashed p-8 text-center ${
+                        isBright ? 'bg-[#FFF8F0] border-[#FDBA74]/60' : 'bg-black/20 border-orange-500/30'
+                      }`}
+                    >
+                      <Bookmark className="w-10 h-10 text-orange-500 mb-3" />
                       <h3 className="font-bold text-base" style={{ color: textPrimary }}>No saved courses yet</h3>
-                      <p className="text-xs text-zinc-400 mt-1 max-w-sm">Bookmark courses from the Recommended Courses tab to save them here for quick access.</p>
+                      <p className="text-xs mt-1 max-w-sm" style={{ color: textMuted }}>Bookmark courses from the Recommended Courses tab to save them here for quick access.</p>
                       <button
                         type="button"
                         onClick={() => {
                           setViewMode('recommended');
                           setSelectedCourseIndex(0);
                         }}
-                        className="mt-4 px-4 py-1.5 rounded-full bg-orange-500 text-white text-xs font-bold hover:bg-orange-600 transition-colors"
+                        className="mt-4 px-4 py-1.5 rounded-full bg-orange-500 text-white btn-white-text text-xs font-bold hover:bg-orange-600 transition-colors"
                       >
                         Browse Recommended Courses
                       </button>
@@ -759,6 +799,7 @@ export default function CoursesPage() {
                         return (
                           <div
                             key={course.id}
+                            data-dark-card={isBright ? undefined : 'true'}
                             onClick={() => setSelectedCourseIndex(idx)}
                             onMouseEnter={() => setHoveredCourseIndex(idx)}
                             onMouseLeave={() => setHoveredCourseIndex(null)}
@@ -772,62 +813,120 @@ export default function CoursesPage() {
                                 : 'translateY(0px) scale(1)',
                               transition: 'all 450ms cubic-bezier(0.22, 1, 0.36, 1)',
                             }}
-                            className={`absolute w-[220px] sm:w-[235px] h-[310px] sm:h-[325px] rounded-[28px] p-4 flex flex-col justify-between border cursor-pointer select-none shadow-2xl backdrop-blur-md transition-all duration-300 ${
-                              isSelected
-                                ? 'ring-2 ring-orange-500/70 shadow-2xl shadow-orange-500/25 border-orange-400/50'
-                                : isHovered
-                                ? 'border-white/30 shadow-2xl'
-                                : 'border-white/10 shadow-lg'
+                            className={`absolute w-[220px] sm:w-[235px] h-[310px] sm:h-[325px] rounded-[28px] p-4 flex flex-col justify-between border cursor-pointer select-none backdrop-blur-md transition-all duration-300 ${
+                              isBright
+                                ? isSelected
+                                  ? 'ring-2 ring-orange-500/70 shadow-2xl shadow-orange-500/15 border-orange-400'
+                                  : isHovered
+                                  ? 'border-orange-300 shadow-xl'
+                                  : 'border-[#FED7AA] shadow-lg'
+                                : isSelected
+                                  ? 'ring-2 ring-orange-500/70 shadow-2xl shadow-orange-500/25 border-orange-400/50'
+                                  : isHovered
+                                  ? 'border-white/30 shadow-2xl'
+                                  : 'border-white/10 shadow-lg'
                             }`}
                           >
                             {/* Stacking depth overlay: soft shading for cards tucked underneath */}
                             {!isSelected && (
                               <div
-                                className="absolute inset-0 rounded-[28px] bg-black pointer-events-none transition-opacity duration-300"
+                                className={`absolute inset-0 rounded-[28px] pointer-events-none transition-opacity duration-300 ${
+                                  isBright ? 'bg-[#FDBA74]' : 'bg-black'
+                                }`}
                                 style={{
-                                  opacity: isHovered ? 0 : Math.min(0.12 + (slot - 1) * 0.08, 0.3),
+                                  opacity: isHovered
+                                    ? 0
+                                    : isBright
+                                    ? Math.min(0.08 + (slot - 1) * 0.05, 0.22)
+                                    : Math.min(0.12 + (slot - 1) * 0.08, 0.3),
                                 }}
                               />
                             )}
 
                             {/* Inner Card Background Gradient */}
-                            <div
-                              className={`absolute inset-0 rounded-[28px] bg-gradient-to-b ${course.cardColor} -z-10`}
-                              style={{ opacity: 0.95 }}
-                            />
+                            {isBright ? (
+                              <div
+                                className="absolute inset-0 rounded-[28px] -z-10"
+                                style={{
+                                  background: isSelected
+                                    ? 'linear-gradient(180deg, #FFFFFF 0%, #FFF5EC 100%)'
+                                    : 'linear-gradient(180deg, #FFFDFB 0%, #FAF0E6 100%)',
+                                }}
+                              />
+                            ) : (
+                              <div
+                                className={`absolute inset-0 rounded-[28px] bg-gradient-to-b ${course.cardColor} -z-10`}
+                                style={{ opacity: 0.95 }}
+                              />
+                            )}
 
                             {/* Top Header: Creator Chip & Level Badge */}
-                            <div className="flex items-center justify-between gap-1.5 p-1.5 rounded-full bg-black/40 backdrop-blur-md border border-white/10">
+                            <div
+                              className={`flex items-center justify-between gap-1.5 p-1.5 rounded-full backdrop-blur-md border ${
+                                isBright
+                                  ? 'bg-[#FFF3EB] border-[#FED7AA]'
+                                  : 'bg-black/40 border-white/10'
+                              }`}
+                            >
                               <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="shrink-0">{renderArtworkIcon(course.artworkIcon, "w-4 h-4 text-orange-400")}</span>
-                                <span className="text-[11px] font-bold text-white truncate">
+                                <span className="shrink-0">
+                                  {renderArtworkIcon(
+                                    course.artworkIcon,
+                                    `w-4 h-4 ${isBright ? 'text-[#EA580C]' : 'text-orange-400'}`
+                                  )}
+                                </span>
+                                <span
+                                  className="text-[11px] font-bold truncate"
+                                  style={{ color: isBright ? '#1C1917' : '#FFFFFF' }}
+                                >
                                   {course.instructor.name}
                                 </span>
                                 {course.instructor.verified && (
-                                  <Check className="w-3 h-3 text-sky-400 shrink-0" />
+                                  <Check className="w-3 h-3 text-sky-500 shrink-0" />
                                 )}
                               </div>
-                              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-white/10 text-orange-400 border border-orange-500/20 shrink-0">
+                              <span
+                                className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border shrink-0 ${
+                                  isBright
+                                    ? 'bg-white text-[#C2410C] border-[#FDBA74]'
+                                    : 'bg-white/10 text-orange-400 border-orange-500/20'
+                                }`}
+                              >
                                 LVL {course.level}
                               </span>
                             </div>
 
                             {/* Course Name Title Section */}
                             <div className="space-y-1 my-1">
-                              <span className="text-[10px] font-mono font-bold text-orange-400 uppercase tracking-wider block">
+                              <span
+                                className="text-[10px] font-mono font-bold uppercase tracking-wider block"
+                                style={{ color: isBright ? '#EA580C' : '#FB923C' }}
+                              >
                                 {course.tag}
                               </span>
-                              <h3 className="text-sm sm:text-base font-black text-white leading-tight line-clamp-2 tracking-tight">
+                              <h3
+                                className="text-sm sm:text-base font-black leading-tight line-clamp-2 tracking-tight"
+                                style={{ color: isBright ? '#1C1917' : '#FFFFFF' }}
+                              >
                                 {course.title}
                               </h3>
 
                               {/* Progress bar */}
                               <div className="pt-1.5 space-y-1">
                                 <div className="flex justify-between text-[10px] font-mono">
-                                  <span className="text-zinc-400">Progress</span>
-                                  <span className="text-white font-bold">{course.progressPercent}%</span>
+                                  <span style={{ color: isBright ? '#57534E' : '#A1A1AA' }}>Progress</span>
+                                  <span
+                                    className="font-bold"
+                                    style={{ color: isBright ? '#1C1917' : '#FFFFFF' }}
+                                  >
+                                    {course.progressPercent}%
+                                  </span>
                                 </div>
-                                <div className="w-full h-1.5 bg-black/50 rounded-full overflow-hidden border border-white/5">
+                                <div
+                                  className={`w-full h-1.5 rounded-full overflow-hidden border ${
+                                    isBright ? 'bg-[#FFE8D6] border-[#FED7AA]' : 'bg-black/50 border-white/5'
+                                  }`}
+                                >
                                   <div
                                     className="h-full bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-400 rounded-full"
                                     style={{ width: `${course.progressPercent}%` }}
@@ -837,18 +936,44 @@ export default function CoursesPage() {
                             </div>
 
                             {/* Key Specs: Number of Modules & Time Duration */}
-                            <div className="grid grid-cols-2 gap-1.5 py-1.5 px-2 rounded-2xl bg-black/40 backdrop-blur-md border border-white/10 text-left">
+                            <div
+                              className={`grid grid-cols-2 gap-1.5 py-1.5 px-2 rounded-2xl backdrop-blur-md border text-left ${
+                                isBright
+                                  ? 'bg-[#FFF3EB] border-[#FED7AA]'
+                                  : 'bg-black/40 border-white/10'
+                              }`}
+                            >
                               <div className="space-y-0.5">
-                                <span className="text-[9px] uppercase tracking-wider text-zinc-400 font-mono block">Modules</span>
-                                <div className="flex items-center gap-1.5 text-[11px] font-mono font-bold text-white">
-                                  <BookOpen className="w-3.5 h-3.5 text-orange-400" />
+                                <span
+                                  className="text-[9px] uppercase tracking-wider font-mono block"
+                                  style={{ color: isBright ? '#78716C' : '#A1A1AA' }}
+                                >
+                                  Modules
+                                </span>
+                                <div
+                                  className="flex items-center gap-1.5 text-[11px] font-mono font-bold"
+                                  style={{ color: isBright ? '#1C1917' : '#FFFFFF' }}
+                                >
+                                  <BookOpen className={`w-3.5 h-3.5 ${isBright ? 'text-[#EA580C]' : 'text-orange-400'}`} />
                                   <span>{course.totalModules} Modules</span>
                                 </div>
                               </div>
-                              <div className="space-y-0.5 border-l border-white/10 pl-2">
-                                <span className="text-[9px] uppercase tracking-wider text-zinc-400 font-mono block">Duration</span>
-                                <div className="flex items-center gap-1.5 text-[11px] font-mono font-bold text-amber-300">
-                                  <Clock className="w-3.5 h-3.5 text-amber-300" />
+                              <div
+                                className={`space-y-0.5 border-l pl-2 ${
+                                  isBright ? 'border-[#FED7AA]' : 'border-white/10'
+                                }`}
+                              >
+                                <span
+                                  className="text-[9px] uppercase tracking-wider font-mono block"
+                                  style={{ color: isBright ? '#78716C' : '#A1A1AA' }}
+                                >
+                                  Duration
+                                </span>
+                                <div
+                                  className="flex items-center gap-1.5 text-[11px] font-mono font-bold"
+                                  style={{ color: isBright ? '#C2410C' : '#FCD34D' }}
+                                >
+                                  <Clock className={`w-3.5 h-3.5 ${isBright ? 'text-[#EA580C]' : 'text-amber-300'}`} />
                                   <span>{course.duration}</span>
                                 </div>
                               </div>
@@ -856,7 +981,7 @@ export default function CoursesPage() {
 
                             {/* Bottom Row: XP Count Badge & Bookmark Button */}
                             <div className="flex items-center justify-between gap-2 pt-0.5">
-                              <div className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-white text-[11px] font-mono font-black shadow-md shadow-orange-500/25">
+                              <div className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-white btn-white-text text-[11px] font-mono font-black shadow-md shadow-orange-500/25">
                                 <Zap className="w-3.5 h-3.5 text-white" />
                                 <span>{course.xpPoints.toLocaleString()} XP</span>
                               </div>
@@ -869,7 +994,9 @@ export default function CoursesPage() {
                                 }}
                                 className={`w-7 h-7 rounded-full border flex items-center justify-center text-xs transition-all cursor-pointer ${
                                   isCardSaved
-                                    ? 'bg-orange-500 text-white border-orange-400 shadow-sm'
+                                    ? 'bg-orange-500 text-white btn-white-text border-orange-400 shadow-sm'
+                                    : isBright
+                                    ? 'bg-[#FFF3EB] border-[#FED7AA] text-[#57534E] hover:bg-[#FFE3CF]'
                                     : 'bg-black/50 border-white/10 text-white hover:bg-orange-500/40'
                                 }`}
                                 title={isCardSaved ? "Remove from saved" : "Bookmark Course"}
@@ -877,7 +1004,7 @@ export default function CoursesPage() {
                                 {isCardSaved ? (
                                   <BookmarkCheck className="w-3.5 h-3.5 text-white" />
                                 ) : (
-                                  <Bookmark className="w-3.5 h-3.5 text-zinc-300" />
+                                  <Bookmark className={`w-3.5 h-3.5 ${isBright ? 'text-[#57534E]' : 'text-zinc-300'}`} />
                                 )}
                               </button>
                             </div>
@@ -1027,7 +1154,13 @@ export default function CoursesPage() {
                 <div className="relative z-10 flex items-center justify-between gap-3">
                   
                   {/* Creator Chip */}
-                  <div className="flex items-center gap-2.5 p-1.5 pr-4 rounded-full bg-black/30 backdrop-blur-md border border-white/10">
+                  <div
+                    className={`flex items-center gap-2.5 p-1.5 pr-4 rounded-full backdrop-blur-md border ${
+                      isBright
+                        ? 'bg-[#FFF3EB] border-[#FED7AA]'
+                        : 'bg-black/30 border-white/10'
+                    }`}
+                  >
                     <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-orange-500 to-amber-400 text-white font-black text-xs flex items-center justify-center shadow-sm">
                       {activeCourse.instructor.avatar}
                     </div>
@@ -1053,7 +1186,9 @@ export default function CoursesPage() {
                       onClick={() => toggleSavedCourse(activeCourse)}
                       className={`w-9 h-9 rounded-full border flex items-center justify-center text-sm transition-all hover:scale-105 active:scale-95 ${
                         savedCourseIds.includes(activeCourse.id)
-                          ? 'bg-orange-500 text-white border-orange-400 shadow-md'
+                          ? 'bg-orange-500 text-white btn-white-text border-orange-400 shadow-md'
+                          : isBright
+                          ? 'bg-[#FFF3EB] border-[#FED7AA] text-[#57534E] hover:bg-[#FFE3CF]'
                           : 'bg-black/30 border-white/10 text-zinc-300 hover:text-white'
                       }`}
                       title={savedCourseIds.includes(activeCourse.id) ? "Remove from saved" : "Save course"}
@@ -1061,7 +1196,7 @@ export default function CoursesPage() {
                       {savedCourseIds.includes(activeCourse.id) ? (
                         <BookmarkCheck className="w-4 h-4 text-white" />
                       ) : (
-                        <Bookmark className="w-4 h-4 text-zinc-300" />
+                        <Bookmark className={`w-4 h-4 ${isBright ? 'text-[#57534E]' : 'text-zinc-300'}`} />
                       )}
                     </button>
                     <button
@@ -1071,7 +1206,11 @@ export default function CoursesPage() {
                         if (url) navigator.clipboard?.writeText(url);
                         setToastMessage(`Share link for "${activeCourse.title}" copied to clipboard!`);
                       }}
-                      className="w-9 h-9 rounded-full bg-black/30 border border-white/10 flex items-center justify-center text-sm transition-all hover:scale-105 active:scale-95"
+                      className={`w-9 h-9 rounded-full border flex items-center justify-center text-sm transition-all hover:scale-105 active:scale-95 ${
+                        isBright
+                          ? 'bg-[#FFF3EB] border-[#FED7AA] hover:bg-[#FFE3CF]'
+                          : 'bg-black/30 border-white/10'
+                      }`}
                       style={{ color: textPrimary }}
                     >
                       ↗
@@ -1122,10 +1261,14 @@ export default function CoursesPage() {
                     <button
                       type="button"
                       onClick={() => setSyllabusModalOpen(true)}
-                      className="flex items-center gap-2 px-4 py-3 rounded-full bg-black/30 backdrop-blur-md border border-white/10 text-xs font-mono font-bold transition-all hover:bg-black/50"
+                      className={`flex items-center gap-2 px-4 py-3 rounded-full backdrop-blur-md border text-xs font-mono font-bold transition-all ${
+                        isBright
+                          ? 'bg-[#FFF3EB] border-[#FED7AA] hover:bg-[#FFE3CF]'
+                          : 'bg-black/30 border-white/10 hover:bg-black/50'
+                      }`}
                       style={{ color: textPrimary }}
                     >
-                      <BookOpen className="w-4 h-4 text-orange-400" />
+                      <BookOpen className="w-4 h-4 text-orange-500" />
                       <span>{activeCourse.totalModules} Modules</span>
                     </button>
 
@@ -1133,9 +1276,8 @@ export default function CoursesPage() {
                     <button
                       type="button"
                       onClick={() => setSyllabusModalOpen(true)}
-                      className="flex-1 py-3 px-5 rounded-full text-xs sm:text-sm font-bold shadow-xl transition-all active:scale-95 flex items-center justify-center gap-2 text-white hover:brightness-110"
+                      className="flex-1 py-3 px-5 rounded-full text-xs sm:text-sm font-bold shadow-xl transition-all active:scale-95 flex items-center justify-center gap-2 bg-gradient-to-r from-[#FF6B35] to-[#E85D2C] text-white btn-white-text hover:brightness-110"
                       style={{
-                        background: 'linear-gradient(135deg, #FF6B35 0%, #E85D2C 100%)',
                         boxShadow: '0 8px 24px rgba(255,107,53,0.35)',
                       }}
                     >
@@ -1154,7 +1296,9 @@ export default function CoursesPage() {
                     <button
                       type="button"
                       onClick={() => toggleSavedCourse(activeCourse)}
-                      className="w-11 h-11 rounded-full flex items-center justify-center text-sm transition-all shadow-md active:scale-95 shrink-0"
+                      className={`w-11 h-11 rounded-full flex items-center justify-center text-sm transition-all shadow-md active:scale-95 shrink-0 ${
+                        savedCourseIds.includes(activeCourse.id) ? 'btn-white-text' : ''
+                      }`}
                       style={{
                         background: savedCourseIds.includes(activeCourse.id)
                           ? '#FF6B35'
@@ -1167,7 +1311,7 @@ export default function CoursesPage() {
                       {savedCourseIds.includes(activeCourse.id) ? (
                         <BookmarkCheck className="w-5 h-5 text-white" />
                       ) : (
-                        <Bookmark className="w-5 h-5 text-zinc-300" />
+                        <Bookmark className={`w-5 h-5 ${isBright ? 'text-[#57534E]' : 'text-zinc-300'}`} />
                       )}
                     </button>
                   </div>
@@ -1329,8 +1473,10 @@ export default function CoursesPage() {
                       }}
                       className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-sm ${
                         isEnrolled
-                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 cursor-default'
-                          : 'bg-[#FF6B35] text-white hover:brightness-110'
+                          ? isBright
+                            ? 'bg-emerald-500/15 text-emerald-700 border border-emerald-500/30 cursor-default'
+                            : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 cursor-default'
+                          : 'bg-[#FF6B35] text-white btn-white-text hover:brightness-110'
                       }`}
                     >
                       {isEnrolled ? 'Enrolled ✓' : 'Enroll Free'}

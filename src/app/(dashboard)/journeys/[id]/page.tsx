@@ -179,14 +179,8 @@ export default function JourneyRoadmapPage() {
   const [completing, setCompleting] = useState(false);
   const [justCompletedModuleId, setJustCompletedModuleId] = useState<string | null>(null);
   const [earnedXpToast, setEarnedXpToast] = useState<{ points: number; message: string } | null>(null);
-  const [userXp, setUserXp] = useState<number>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        return getStoredXpData().totalXp;
-      } catch {}
-    }
-    return 2450;
-  });
+  const [userXp, setUserXp] = useState<number>(0);
+  const [streakDays, setStreakDays] = useState<number>(0);
 
   // Color tokens matching Mentora design system
   const bgPage = isBright ? '#FFF8F0' : '#0B0907';
@@ -201,7 +195,73 @@ export default function JourneyRoadmapPage() {
       setLoading(true);
       setError(null);
       const res = await fetch(`/api/journeys/${journeyId}/roadmap`);
-      if (!res.ok) throw new Error('Failed to load roadmap data.');
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+
+        // Client fallback: synthesize from locally cached CareerLens report if available
+        if (typeof window !== 'undefined') {
+          try {
+            const cachedRaw = localStorage.getItem('mentora_careerlens_report');
+            if (cachedRaw) {
+              const report = JSON.parse(cachedRaw);
+              if (report?.plan) {
+                const days30 = Array.isArray(report.plan.days30) ? report.plan.days30 : [];
+                const days60 = Array.isArray(report.plan.days60) ? report.plan.days60 : [];
+                const days90 = Array.isArray(report.plan.days90) ? report.plan.days90 : [];
+                const toMods = (items: any[], lvl: number, offset: number): RoadmapModule[] =>
+                  items.map((item: any, idx: number) => {
+                    const hrs = Number(item.estimatedHours) || 6;
+                    const title = String(item.resource?.title || `Module ${offset + idx + 1}`);
+                    const gaps = (item.gapCoverage || []).join(', ');
+                    return {
+                      id: `${journeyId}_local_${lvl}_${idx + 1}`,
+                      journeyId,
+                      courseId: journeyId,
+                      title,
+                      tagline: gaps ? `Covers: ${gaps}` : 'CareerLens Milestone',
+                      skill: gaps || title,
+                      description: `${item.resource?.description || ''} (${gaps})`,
+                      level: lvl,
+                      order: offset + idx + 1,
+                      duration: `${hrs}h`,
+                      estimatedHours: hrs,
+                      xpPoints: 100,
+                      status: lvl === 1 && idx === 0 ? 'available' : 'locked',
+                    };
+                  });
+
+                const fallbackLevels: LevelGroup[] = [
+                  { level: 1, name: 'Days 1–30 · Foundations & Core Gaps', modules: toMods(days30, 1, 0) },
+                  { level: 2, name: 'Days 31–60 · Applied Architecture', modules: toMods(days60, 2, days30.length) },
+                  {
+                    level: 3,
+                    name: 'Days 61–90 · Mastery & Specialization',
+                    modules: toMods(days90, 3, days30.length + days60.length),
+                  },
+                ];
+
+                setJourney({
+                  id: journeyId,
+                  title: `${report.targetTitle || 'CareerLens'} 30/60/90 Roadmap`,
+                  category: report.fieldOfInterest || 'Personalized Track',
+                  role: report.targetTitle || 'Target Role',
+                  level: String(report.currentLevel || 'intermediate'),
+                  duration: '90 Days',
+                  totalModules: days30.length + days60.length + days90.length,
+                  totalXp: (days30.length + days60.length + days90.length) * 100,
+                });
+                setLevels(fallbackLevels);
+                return;
+              }
+            }
+          } catch {
+            // ignore localStorage parse errors
+          }
+        }
+
+        setError(errBody?.error || 'No active journey found. Please complete onboarding first.');
+        return;
+      }
       const data = await res.json();
       setJourney(data.journey);
 
@@ -222,9 +282,8 @@ export default function JourneyRoadmapPage() {
       }
 
       setLevels(fetchedLevels);
-    } catch (err: any) {
-      console.error('Roadmap fetch error:', err);
-      setError(err?.message || 'Could not load journey roadmap.');
+    } catch {
+      setError('Could not load journey roadmap. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -233,6 +292,28 @@ export default function JourneyRoadmapPage() {
   useEffect(() => {
     fetchRoadmap();
   }, [journeyId]);
+
+  useEffect(() => {
+    let active = true;
+    const stored = getStoredXpData();
+    setUserXp(stored.totalXp || 0);
+    setStreakDays(stored.streakDays || 0);
+
+    fetch('/api/profile', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active || !data?.authenticated || !data?.profile) return;
+        const pts = Number(data.profile.totalPoints || 0);
+        const activities = Number(data.profile.activitiesCount || 0);
+        setUserXp(pts);
+        setStreakDays(activities > 0 ? Math.max(1, stored.streakDays || 1) : 0);
+      })
+      .catch(() => null);
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Flattened ordered modules list
   const allModules: RoadmapModule[] = useMemo(() => {
@@ -301,6 +382,7 @@ export default function JourneyRoadmapPage() {
     }
     const xpResult = addXp(xpReward, 'bonus', `Opened Treasure Chest: ${chestTitle}`);
     setUserXp(xpResult.updatedData.totalXp);
+    setStreakDays(xpResult.updatedData.streakDays);
     setChestModalOpen({ id: chestId, xp: xpReward, title: chestTitle });
   };
 
@@ -336,6 +418,7 @@ export default function JourneyRoadmapPage() {
       // 1. Award XP in user credentials
       const xpResult = addXp(xpToAward, 'quiz', `Completed: ${activeModule.title}`);
       setUserXp(xpResult.updatedData.totalXp);
+      setStreakDays(xpResult.updatedData.streakDays);
       setEarnedXpToast({
         points: xpToAward,
         message: `+${xpToAward} XP Awarded! You reached Level ${xpResult.newLevel}! 🎉`,
@@ -471,7 +554,7 @@ export default function JourneyRoadmapPage() {
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-500 text-xs font-mono font-black shadow-sm">
                 <span>🔥</span>
-                <span>3 Day Streak</span>
+                <span>{streakDays} Day Streak</span>
               </div>
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-orange-500/15 border border-orange-500/30 text-orange-500 text-xs font-mono font-black shadow-sm">
                 <span>⚡</span>
@@ -508,15 +591,44 @@ export default function JourneyRoadmapPage() {
           )}
 
           {error && (
-            <div className="p-6 rounded-2xl bg-red-950/40 border border-red-800 text-red-300 text-xs space-y-3">
-              <p className="font-bold text-sm">Failed to load roadmap: {error}</p>
-              <button
-                type="button"
-                onClick={fetchRoadmap}
-                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold"
-              >
-                Retry
-              </button>
+            <div
+              className="p-6 sm:p-8 rounded-3xl border space-y-4 shadow-sm"
+              style={{
+                background: cardBg,
+                borderColor: cardBorder,
+              }}
+            >
+              <div className="space-y-1">
+                <p className="font-bold text-base" style={{ color: textPrimary }}>
+                  No active roadmap loaded yet
+                </p>
+                <p className="text-xs leading-relaxed" style={{ color: textMuted }}>
+                  {error}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <Link
+                  href="/onboarding"
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#FF6B35] to-[#E85D2C] text-white btn-white-text text-xs font-bold shadow-md hover:brightness-110 transition-all"
+                >
+                  Start CareerLens Onboarding →
+                </Link>
+                <Link
+                  href="/dashboard/courses"
+                  className="px-4 py-2 rounded-xl border text-xs font-bold transition-colors"
+                  style={{ borderColor: cardBorder, color: textPrimary }}
+                >
+                  Browse Courses
+                </Link>
+                <button
+                  type="button"
+                  onClick={fetchRoadmap}
+                  className="px-4 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-colors"
+                  style={{ borderColor: cardBorder, color: textMuted }}
+                >
+                  Retry
+                </button>
+              </div>
             </div>
           )}
 

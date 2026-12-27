@@ -287,15 +287,18 @@ export async function POST(request: NextRequest) {
 
       persisted = await Promise.race([
         persistPromise,
-        new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 2200)),
+        new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 4500)),
       ]);
+      if (!persisted) {
+        delete report.journeyId;
+      }
     }
 
     return NextResponse.json({
       success: true,
       persisted,
       report,
-      redirectUrl: report.journeyId ? `/dashboard/journeys/${report.journeyId}` : '/dashboard',
+      redirectUrl: persisted && report.journeyId ? `/dashboard/journeys/${report.journeyId}` : '/dashboard/journeys/active',
     });
   } catch (error: any) {
     console.error('CareerLens onboarding analyze error:', error);

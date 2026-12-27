@@ -712,7 +712,6 @@ export default function DashboardPage() {
     if (h < 17) return 'afternoon';
     return 'evening';
   };
-  const streakDays = 14;
 
   return (
     <div

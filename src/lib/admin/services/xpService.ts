@@ -19,26 +19,11 @@ export interface UserXpData {
 const STORAGE_KEY = "mentora_user_xp_v1";
 
 const DEFAULT_XP_DATA: UserXpData = {
- totalXp: 180,
- level: 2,
- streakDays: 3,
- lastActiveDate: new Date().toISOString().slice(0, 10),
- history: [
- {
- id: "xph_1",
- points: 100,
- source: "bonus",
- reason: "Welcome to Mentora Academy! ",
- timestamp: new Date(Date.now() - 86400000 * 2).toISOString(),
- },
- {
- id: "xph_2",
- points: 80,
- source: "quiz",
- reason: "Passed Foundations Diagnostic Gate ",
- timestamp: new Date(Date.now() - 86400000).toISOString(),
- },
- ],
+ totalXp: 0,
+ level: 1,
+ streakDays: 0,
+ lastActiveDate: "",
+ history: [],
 };
 
 // Calculate level tier:
@@ -77,10 +62,20 @@ export function getStoredXpData(): UserXpData {
  try {
  const raw = localStorage.getItem(STORAGE_KEY);
  if (!raw) {
- localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_XP_DATA));
  return DEFAULT_XP_DATA;
  }
  const parsed = JSON.parse(raw);
+ const isLegacyDemoSeed =
+ parsed?.totalXp === 180 &&
+ parsed?.streakDays === 3 &&
+ Array.isArray(parsed?.history) &&
+ parsed.history.length === 2 &&
+ parsed.history[0]?.id === "xph_1" &&
+ parsed.history[1]?.id === "xph_2";
+ if (isLegacyDemoSeed) {
+ localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_XP_DATA));
+ return DEFAULT_XP_DATA;
+ }
  const { level } = calculateLevel(parsed.totalXp || 0);
  return { ...parsed, level };
  } catch (err) {
@@ -118,11 +113,23 @@ export function addXp(
  timestamp: new Date().toISOString(),
  };
 
+ const today = new Date().toISOString().slice(0, 10);
+ const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+ let nextStreak = current.streakDays || 0;
+ if (!current.lastActiveDate || nextStreak === 0) {
+ nextStreak = 1;
+ } else if (current.lastActiveDate === yesterday) {
+ nextStreak = nextStreak + 1;
+ } else if (current.lastActiveDate !== today) {
+ nextStreak = 1;
+ }
+
  const updated: UserXpData = {
  ...current,
  totalXp: newTotal,
  level: newLevel,
- lastActiveDate: new Date().toISOString().slice(0, 10),
+ streakDays: nextStreak,
+ lastActiveDate: today,
  history: [historyItem, ...(current.history || []).slice(0, 49)],
  };
 
