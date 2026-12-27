@@ -119,40 +119,28 @@ function getServiceAccount(): ServiceAccount | null {
  * Safely require firebase-admin modules without crashing the Node.js serverless process
  * if the package or any transitive dependency is missing or incompatible in the deployment environment.
  */
-function getFirebaseAdminModules(): {
+function getAppModule(): {
   getApps: () => App[];
   initializeApp: (options: any) => App;
   cert: (sa: any) => any;
-  getAuth: (app: App) => Auth;
-  getFirestore: (app: App) => Firestore;
-  getStorage: (app: App) => Storage;
-  FieldValue?: any;
 } | null {
   try {
-    // Dynamic require so Next.js bundling does not fail at module evaluation time
     const appModule = require('firebase-admin/app');
-    const authModule = require('firebase-admin/auth');
-    const firestoreModule = require('firebase-admin/firestore');
-    const storageModule = require('firebase-admin/storage');
     return {
       getApps: appModule.getApps,
       initializeApp: appModule.initializeApp,
       cert: appModule.cert,
-      getAuth: authModule.getAuth,
-      getFirestore: firestoreModule.getFirestore,
-      getStorage: storageModule.getStorage,
-      FieldValue: firestoreModule.FieldValue,
     };
   } catch (error: any) {
-    lastAdminInitReason = `firebase-admin module load failed (${error?.message || 'not found'})`;
-    console.warn('Firebase Admin modules not available in current runtime:', error);
+    lastAdminInitReason = `firebase-admin/app load failed (${error?.message || 'not found'})`;
+    console.warn('Firebase Admin app module not available in current runtime:', error);
     return null;
   }
 }
 
 function getFirebaseAdminApp(): App | null {
   try {
-    const mods = getFirebaseAdminModules();
+    const mods = getAppModule();
     if (!mods) return null;
 
     if (mods.getApps().length > 0) {
@@ -188,7 +176,7 @@ function getFirebaseAdminApp(): App | null {
  * and defers error throwing to method invocation inside route handlers.
  */
 function createFirebaseProxy<T extends object>(
-  getter: (app: App) => T,
+  getter: (app: App) => T | null,
   serviceName: string
 ): T {
   return new Proxy({} as T, {
@@ -212,7 +200,8 @@ function createFirebaseProxy<T extends object>(
       }
 
       const app = getFirebaseAdminApp();
-      if (!app) {
+      const instance = app ? getter(app) : null;
+      if (!app || !instance) {
         // Return a callable function that throws at invocation time inside the route handler
         return (..._args: any[]) => {
           const detail = lastAdminInitReason ? ` (${lastAdminInitReason})` : '';
@@ -222,7 +211,6 @@ function createFirebaseProxy<T extends object>(
         };
       }
 
-      const instance = getter(app);
       const value = Reflect.get(instance as object, prop, receiver);
       return typeof value === 'function' ? value.bind(instance) : value;
     },
@@ -231,34 +219,54 @@ function createFirebaseProxy<T extends object>(
 
 const adminAuth: Auth = createFirebaseProxy(
   (app) => {
-    const mods = getFirebaseAdminModules();
-    return mods ? mods.getAuth(app) : ({} as any);
+    try {
+      const authModule = require('firebase-admin/auth');
+      return authModule.getAuth(app);
+    } catch (error: any) {
+      lastAdminInitReason = `firebase-admin/auth load failed (${error?.message || 'error'})`;
+      console.warn('Firebase Admin Auth load failed:', error);
+      return null;
+    }
   },
   'Auth'
 );
 
 const adminDb: Firestore = createFirebaseProxy(
   (app) => {
-    const mods = getFirebaseAdminModules();
-    return mods ? mods.getFirestore(app) : ({} as any);
+    try {
+      const firestoreModule = require('firebase-admin/firestore');
+      return firestoreModule.getFirestore(app);
+    } catch (error: any) {
+      lastAdminInitReason = `firebase-admin/firestore load failed (${error?.message || 'error'})`;
+      console.warn('Firebase Admin Firestore load failed:', error);
+      return null;
+    }
   },
   'Firestore'
 );
 
 const adminStorage: Storage = createFirebaseProxy(
   (app) => {
-    const mods = getFirebaseAdminModules();
-    return mods ? mods.getStorage(app) : ({} as any);
+    try {
+      const storageModule = require('firebase-admin/storage');
+      return storageModule.getStorage(app);
+    } catch (error: any) {
+      lastAdminInitReason = `firebase-admin/storage load failed (${error?.message || 'error'})`;
+      console.warn('Firebase Admin Storage load failed:', error);
+      return null;
+    }
   },
   'Storage'
 );
 
 const FieldValue = new Proxy({} as any, {
   get(_target, prop) {
-    const mods = getFirebaseAdminModules();
-    if (mods && mods.FieldValue) {
-      return Reflect.get(mods.FieldValue, prop);
-    }
+    try {
+      const firestoreModule = require('firebase-admin/firestore');
+      if (firestoreModule && firestoreModule.FieldValue) {
+        return Reflect.get(firestoreModule.FieldValue, prop);
+      }
+    } catch {}
     // Fallback implementations
     if (prop === 'serverTimestamp') return () => new Date();
     if (prop === 'increment') return (n: number) => n;
