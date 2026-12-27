@@ -2,9 +2,6 @@
   "name": "mentora",
   "version": "0.1.0",
   "private": true,
-  "engines": {
-    "node": "22.x"
-  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -27,7 +24,7 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "firebase": "^12.19.0",
-    "firebase-admin": "^14.4.0",
+    "firebase-admin": "^13.10.0",
     "framer-motion": "^13.2.0",
     "jose": "^6.2.11",
     "jsonwebtoken": "^9.0.3",
