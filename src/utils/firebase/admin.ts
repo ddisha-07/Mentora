@@ -13,7 +13,10 @@ function cleanPrivateKey(key: string | undefined): string | undefined {
   ) {
     cleaned = cleaned.slice(1, -1).trim();
   }
-  return cleaned.replace(/\\n/g, '\n');
+  return cleaned
+    .replace(/\\\\n/g, '\n')
+    .replace(/\\n/g, '\n')
+    .replace(/\r\n/g, '\n');
 }
 
 function cleanEnvString(val: string | undefined): string | undefined {
@@ -28,6 +31,22 @@ function cleanEnvString(val: string | undefined): string | undefined {
   return cleaned;
 }
 
+function parseServiceAccountJson(raw: string): Record<string, any> {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    // Repair literal newlines inside the "private_key" field if pasted into a multiline field
+    const repaired = raw.replace(
+      /("private_key"\s*:\s*")([\s\S]*?)(")/,
+      (_match, prefix, body, suffix) =>
+        `${prefix}${String(body).replace(/\r?\n/g, '\\n')}${suffix}`
+    );
+    return JSON.parse(repaired);
+  }
+}
+
+let lastAdminInitReason: string | null = null;
+
 function getServiceAccount(): ServiceAccount | null {
   try {
     // 1. Check if FIREBASE_SERVICE_ACCOUNT_KEY environment variable exists
@@ -37,21 +56,27 @@ function getServiceAccount(): ServiceAccount | null {
         const trimmed = serviceAccountKey.trim();
         let parsed: any;
         if (trimmed.startsWith('{')) {
-          parsed = JSON.parse(trimmed);
+          parsed = parseServiceAccountJson(trimmed);
         } else {
           // Handle base64 encoded service account key if supplied
           const decoded = Buffer.from(trimmed, 'base64').toString('utf-8');
-          parsed = JSON.parse(decoded);
+          parsed = parseServiceAccountJson(decoded);
         }
 
         if (parsed && typeof parsed === 'object') {
           if (typeof parsed.private_key === 'string') {
             parsed.private_key = cleanPrivateKey(parsed.private_key);
           }
-          return parsed as ServiceAccount;
+          if (!parsed.private_key || !parsed.client_email) {
+            lastAdminInitReason =
+              'FIREBASE_SERVICE_ACCOUNT_KEY JSON is missing client_email or private_key.';
+          } else {
+            return parsed as ServiceAccount;
+          }
         }
-      } catch (error) {
-        console.error('Firebase Admin: Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY:', error);
+      } catch (error: any) {
+        lastAdminInitReason = `Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY (${error?.message || 'invalid JSON'}).`;
+        console.error('Firebase Admin:', lastAdminInitReason);
       }
     }
 
@@ -79,8 +104,12 @@ function getServiceAccount(): ServiceAccount | null {
       } as ServiceAccount;
     }
 
+    if (!lastAdminInitReason) {
+      lastAdminInitReason = `Missing credentials (projectId=${Boolean(projectId)}, clientEmail=${Boolean(clientEmail)}, privateKey=${Boolean(privateKey)}, serviceAccountKey=${Boolean(serviceAccountKey)}).`;
+    }
     return null;
-  } catch (error) {
+  } catch (error: any) {
+    lastAdminInitReason = `Service account error: ${error?.message || 'unknown'}`;
     console.error('Firebase Admin: Error determining service account credentials:', error);
     return null;
   }
@@ -114,7 +143,8 @@ function getFirebaseAdminModules(): {
       getStorage: storageModule.getStorage,
       FieldValue: firestoreModule.FieldValue,
     };
-  } catch (error) {
+  } catch (error: any) {
+    lastAdminInitReason = `firebase-admin module load failed (${error?.message || 'not found'})`;
     console.warn('Firebase Admin modules not available in current runtime:', error);
     return null;
   }
@@ -126,6 +156,7 @@ function getFirebaseAdminApp(): App | null {
     if (!mods) return null;
 
     if (mods.getApps().length > 0) {
+      lastAdminInitReason = null;
       return mods.getApps()[0];
     }
 
@@ -139,11 +170,14 @@ function getFirebaseAdminApp(): App | null {
       (credentials as any).project_id ||
       process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
 
-    return mods.initializeApp({
+    const app = mods.initializeApp({
       credential: mods.cert(credentials),
       databaseURL: projectId ? `https://${projectId}.firebaseio.com` : undefined,
     });
-  } catch (error) {
+    lastAdminInitReason = null;
+    return app;
+  } catch (error: any) {
+    lastAdminInitReason = `cert/initializeApp failed (${error?.message || 'invalid key'})`;
     console.error('Firebase Admin: Initialization failed:', error);
     return null;
   }
@@ -181,8 +215,9 @@ function createFirebaseProxy<T extends object>(
       if (!app) {
         // Return a callable function that throws at invocation time inside the route handler
         return (..._args: any[]) => {
+          const detail = lastAdminInitReason ? ` (${lastAdminInitReason})` : '';
           throw new Error(
-            `Firebase Admin ${serviceName} is not initialized. Please ensure FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY (or FIREBASE_SERVICE_ACCOUNT_KEY) are configured in your Vercel Environment Variables.`
+            `Firebase Admin ${serviceName} is not initialized${detail}. Please ensure FIREBASE_SERVICE_ACCOUNT_KEY or FIREBASE_CLIENT_EMAIL + FIREBASE_PRIVATE_KEY are configured in your environment.`
           );
         };
       }
