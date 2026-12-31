@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Users, BookOpen, Trophy, MessagesSquare, ArrowUpRight, CalendarDays } from "lucide-react";
+import { Users, BookOpen, Trophy, MessagesSquare, ArrowUpRight, CalendarDays, Target, Video, Layers, Bot } from "lucide-react";
 import Topbar from "@/components/admin/layout/Topbar";
 import StatCard from "@/components/admin/ui/StatCard";
 import GlassCard from "@/components/admin/ui/GlassCard";
@@ -184,10 +184,10 @@ export default function OverviewPage() {
                 rep.activityType === 'dialogue' ? 'green' : 'neutral';
 
               const actIcon =
-                rep.activityType === 'quiz' ? '🎯' :
-                rep.activityType === 'video' ? '🎥' :
-                rep.activityType === 'flashcards' ? '🃏' :
-                rep.activityType === 'dialogue' ? '🤖' : '📖';
+                rep.activityType === 'quiz' ? <Target className="w-4 h-4 text-purple-400" /> :
+                rep.activityType === 'video' ? <Video className="w-4 h-4 text-blue-400" /> :
+                rep.activityType === 'flashcards' ? <Layers className="w-4 h-4 text-ember-400" /> :
+                rep.activityType === 'dialogue' ? <Bot className="w-4 h-4 text-emerald-400" /> : <BookOpen className="w-4 h-4 text-ink-300" />;
 
               const timeStr = rep.completedAt
                 ? new Date(rep.completedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })

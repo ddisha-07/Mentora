@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Clock, Check, Zap } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 import { PredefinedCourse } from '@/lib/courses/courseFormatter';
 
@@ -93,7 +94,11 @@ export default function PredefinedCourseCard({
             {course.level || 'Beginner'}
           </span>
           <div className="w-6 h-6 rounded-md bg-black/40 backdrop-blur-sm border border-white/20 flex items-center justify-center text-[10px] font-black text-white shadow-sm">
-            {course.techLogo || '⚡'}
+            {course.techLogo && !/[\p{Extended_Pictographic}\uFE0F]/u.test(course.techLogo) ? (
+              course.techLogo
+            ) : (
+              <Zap className="w-3.5 h-3.5 text-amber-400" />
+            )}
           </div>
         </div>
 
@@ -163,7 +168,10 @@ export default function PredefinedCourseCard({
 
           {/* Duration, Level & Students Metadata */}
           <div className="flex items-center justify-between mt-2.5 text-[10px] font-mono" style={{ color: textSub }}>
-            <span>⏱ {course.duration || '6 Weeks'}</span>
+            <span className="inline-flex items-center gap-1">
+              <Clock className="w-3 h-3" />
+              <span>{course.duration || '6 Weeks'}</span>
+            </span>
             <span>{course.modulesCount > 0 ? `${course.modulesCount} modules` : `Level: ${course.level}`}</span>
           </div>
         </div>
@@ -196,7 +204,7 @@ export default function PredefinedCourseCard({
         >
           {isEnrolled ? (
             <>
-              <span>✓</span>
+              <Check className="w-3.5 h-3.5" />
               <span>Enrolled in Pathway</span>
             </>
           ) : actionLabel ? (

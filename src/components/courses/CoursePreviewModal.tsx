@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Clock, Play, Check, X } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 import { PredefinedCourse } from '@/lib/courses/courseFormatter';
 import Link from 'next/link';
@@ -60,7 +61,7 @@ export default function CoursePreviewModal({
             onClick={onClose}
             className="absolute top-4 right-4 z-20 w-8 h-8 rounded-full bg-black/50 text-white hover:bg-black/80 flex items-center justify-center transition-colors text-sm"
           >
-            ✕
+            <X className="w-4 h-4" />
           </button>
 
           <div className="relative z-10 space-y-1">
@@ -71,8 +72,8 @@ export default function CoursePreviewModal({
               <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-white/20 text-white backdrop-blur-sm">
                 {course.category}
               </span>
-              <span className="text-[10px] font-mono text-white/70 ml-auto">
-                ⏱ {course.duration} • {course.students} learners
+              <span className="text-[10px] font-mono text-white/70 ml-auto inline-flex items-center gap-1">
+                <Clock className="w-3 h-3" /> {course.duration} • {course.students} learners
               </span>
             </div>
             <h2 className="text-xl sm:text-2xl font-black text-white leading-tight">
@@ -156,7 +157,7 @@ export default function CoursePreviewModal({
                       )}
                       {mod.video?.title && (
                         <div className="flex items-center gap-1.5 mt-1.5 text-[10px] text-orange-400 font-mono">
-                          <span>▶</span>
+                          <Play className="w-3 h-3 fill-current shrink-0" />
                           <span className="truncate">{mod.video.title}</span>
                         </div>
                       )}
@@ -215,11 +216,18 @@ export default function CoursePreviewModal({
                 if (onEnroll) onEnroll(course.id);
                 onClose();
               }}
-              className={`flex-1 max-w-xs py-2.5 rounded-xl text-xs font-bold text-white shadow-md transition-all cursor-pointer ${
+              className={`flex-1 max-w-xs py-2.5 rounded-xl text-xs font-bold text-white shadow-md transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                 isEnrolled ? 'bg-emerald-600' : 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600'
               }`}
             >
-              {isEnrolled ? '✓ Enrolled (Open Course)' : 'Enroll in Track Now →'}
+              {isEnrolled ? (
+                <>
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Enrolled (Open Course)</span>
+                </>
+              ) : (
+                'Enroll in Track Now →'
+              )}
             </button>
           )}
         </div>

@@ -32,7 +32,7 @@ export function recommendCoursesForSkillGap(
       actionableOutcome: 'Train, evaluate, and validate deep neural architectures and predictive ML pipelines with hands-on labs.',
       matchScore: 98,
       tag: 'Admin Verified Track',
-      techLogo: '🧠',
+      techLogo: 'AI',
       bannerBg: 'linear-gradient(135deg, #FF6B35 0%, #D84A1B 50%, #992E0B 100%)',
     });
     addedCourseIds.add('crs_1');
@@ -54,7 +54,7 @@ export function recommendCoursesForSkillGap(
       actionableOutcome: 'Engineer and deploy responsive, stateful full-stack web applications with modern React patterns.',
       matchScore: 95,
       tag: 'Admin Verified Track',
-      techLogo: '⚛️',
+      techLogo: 'REACT',
       bannerBg: 'linear-gradient(135deg, #0284c7 0%, #0369a1 50%, #075985 100%)',
     });
     addedCourseIds.add('crs_2');
@@ -76,7 +76,7 @@ export function recommendCoursesForSkillGap(
       actionableOutcome: 'Analyze and implement high-efficiency algorithms with optimal time-and-space complexity.',
       matchScore: 92,
       tag: 'Admin Verified Track',
-      techLogo: '🧩',
+      techLogo: 'DSA',
       bannerBg: 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 50%, #5b21b6 100%)',
     });
     addedCourseIds.add('crs_3');
@@ -98,7 +98,7 @@ export function recommendCoursesForSkillGap(
       actionableOutcome: 'Provision, secure, and automate resilient containerized cloud environments.',
       matchScore: 94,
       tag: 'High Industry Demand',
-      techLogo: '☁️',
+      techLogo: 'CLOUD',
       bannerBg: 'linear-gradient(135deg, #059669 0%, #047857 50%, #065f46 100%)',
     });
     addedCourseIds.add('crs_cloud_ops');
@@ -120,7 +120,7 @@ export function recommendCoursesForSkillGap(
       actionableOutcome: 'Design end-to-end interactive prototypes and high-converting design systems in Figma.',
       matchScore: 91,
       tag: 'Creative Track',
-      techLogo: '🎨',
+      techLogo: 'UI/UX',
       bannerBg: 'linear-gradient(135deg, #db2777 0%, #be185d 50%, #9d174d 100%)',
     });
     addedCourseIds.add('crs_ui_ux');
@@ -140,7 +140,7 @@ export function recommendCoursesForSkillGap(
         actionableOutcome: 'Build, train and evaluate machine learning models in Python.',
         matchScore: 90,
         tag: 'Admin Verified Track',
-        techLogo: '🧠',
+        techLogo: 'AI',
         bannerBg: 'linear-gradient(135deg, #FF6B35 0%, #D84A1B 50%, #992E0B 100%)',
       });
     }
@@ -156,7 +156,7 @@ export function recommendCoursesForSkillGap(
         actionableOutcome: 'Create responsive web applications backed by real APIs.',
         matchScore: 88,
         tag: 'Admin Verified Track',
-        techLogo: '⚛️',
+        techLogo: 'REACT',
         bannerBg: 'linear-gradient(135deg, #0284c7 0%, #0369a1 50%, #075985 100%)',
       });
     }
@@ -172,7 +172,7 @@ export function recommendCoursesForSkillGap(
         actionableOutcome: 'Solve complex algorithmic challenges and optimize system runtime performance.',
         matchScore: 87,
         tag: 'Admin Verified Track',
-        techLogo: '🧩',
+        techLogo: 'DSA',
         bannerBg: 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 50%, #5b21b6 100%)',
       });
     }
@@ -216,7 +216,7 @@ export function getSuggestedCourseForSpecificSkill(
       actionableOutcome: `Master ${skillName} with hands-on exercises and real-world project gates.`,
       matchScore: 99,
       tag: 'Admin Verified Track',
-      techLogo: '🧠',
+      techLogo: 'AI',
       bannerBg: 'linear-gradient(135deg, #FF6B35 0%, #D84A1B 50%, #992E0B 100%)',
     };
   }
@@ -248,7 +248,7 @@ export function getSuggestedCourseForSpecificSkill(
       actionableOutcome: `Build and deploy production-grade software demonstrating mastery of ${skillName}.`,
       matchScore: 98,
       tag: 'Admin Verified Track',
-      techLogo: '⚛️',
+      techLogo: 'REACT',
       bannerBg: 'linear-gradient(135deg, #0284c7 0%, #0369a1 50%, #075985 100%)',
     };
   }
@@ -276,7 +276,7 @@ export function getSuggestedCourseForSpecificSkill(
       actionableOutcome: `Solve complex engineering problems and design optimal solutions for ${skillName}.`,
       matchScore: 97,
       tag: 'Admin Verified Track',
-      techLogo: '🧩',
+      techLogo: 'DSA',
       bannerBg: 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 50%, #5b21b6 100%)',
     };
   }
@@ -305,7 +305,7 @@ export function getSuggestedCourseForSpecificSkill(
       actionableOutcome: `Deploy, monitor, and scale secure infrastructure utilizing ${skillName}.`,
       matchScore: 96,
       tag: 'High Industry Demand',
-      techLogo: '☁️',
+      techLogo: 'CLOUD',
       bannerBg: 'linear-gradient(135deg, #059669 0%, #047857 50%, #065f46 100%)',
     };
   }
@@ -332,7 +332,7 @@ export function getSuggestedCourseForSpecificSkill(
       actionableOutcome: `Create functional design systems and interactive interfaces utilizing ${skillName}.`,
       matchScore: 95,
       tag: 'Creative Track',
-      techLogo: '🎨',
+      techLogo: 'UI/UX',
       bannerBg: 'linear-gradient(135deg, #db2777 0%, #be185d 50%, #9d174d 100%)',
     };
   }
@@ -349,7 +349,7 @@ export function getSuggestedCourseForSpecificSkill(
     actionableOutcome: `Gain structural confidence and systematic execution skills for ${skillName}.`,
     matchScore: 92,
     tag: 'Admin Verified Track',
-    techLogo: '🧩',
+    techLogo: 'DSA',
     bannerBg: 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 50%, #5b21b6 100%)',
   };
 }

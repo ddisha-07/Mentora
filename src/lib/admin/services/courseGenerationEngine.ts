@@ -1449,7 +1449,7 @@ function getAiMlCurriculum(courseTitle: string, level: "Beginner" | "Intermediat
  },
  task: {
  missionTitle: isBeg
- ? " Day 2 Daily Task: Build Your First Decision Neuron ️"
+ ? " Day 2 Daily Task: Build Your First Decision Neuron"
  : " Day 2 Daily Task: Implement Layer Forward & Backward Pass",
  xpReward: 120,
  estimatedTime: isBeg ? "10–15 mins" : "20 mins",
@@ -1690,7 +1690,7 @@ function getWebReactCurriculum(courseTitle: string, level: "Beginner" | "Interme
  : "Use useOptimistic to update local count before the server promise settles.",
  exerciseSolution: isBeg
  ? "function Counter() {\n const [count, setCount] = useState(0);\n return (\n <div>\n <p>Clicked: {count} times</p>\n <button onClick={() => setCount(count + 1)}>+1 Click</button>\n <button onClick={() => setCount(0)}>Reset</button>\n </div>\n );\n}"
- : "function LikeButton({ initialLikes }) {\n const [optimisticLikes, setOptimistic] = useOptimistic(initialLikes, (s, a) => s + a);\n return <button onClick={async () => { setOptimistic(1); await syncLike(); }}>️ {optimisticLikes}</button>;\n}",
+ : "function LikeButton({ initialLikes }) {\n const [optimisticLikes, setOptimistic] = useOptimistic(initialLikes, (s, a) => s + a);\n return <button onClick={async () => { setOptimistic(1); await syncLike(); }}> {optimisticLikes}</button>;\n}",
  keyTakeaways: ["State updates cause React to re-render the component with the new data."],
  },
  ],
@@ -1770,7 +1770,7 @@ function getWebReactCurriculum(courseTitle: string, level: "Beginner" | "Interme
  },
  task: {
  missionTitle: isBeg
- ? " Day 2 Daily Task: Build an Interactive Like Button ️"
+ ? " Day 2 Daily Task: Build an Interactive Like Button"
  : " Day 2 Daily Task: Build a Form with Loading States",
  xpReward: 100,
  estimatedTime: isBeg ? "10–15 mins" : "20 mins",
@@ -2397,7 +2397,7 @@ function getSecurityCurriculum(courseTitle: string, level: "Beginner" | "Interme
  },
  task: {
  missionTitle: isBeg
- ? " Day 1 Daily Task: Spot 3 Red Flags in a Fake Phishing Email ️"
+ ? " Day 1 Daily Task: Spot 3 Red Flags in a Fake Phishing Email"
  : " Day 1 Daily Task: Implement Secure Auth Middleware",
  xpReward: 100,
  estimatedTime: isBeg ? "10–15 mins" : "20 mins",
@@ -3657,7 +3657,7 @@ function getUniversalCurriculum(
  ],
  },
  task: {
- missionTitle: ` Day 3 Daily Task: Build an Integrated Workflow in ${cleanSubject} ️`,
+ missionTitle: ` Day 3 Daily Task: Build an Integrated Workflow in ${cleanSubject}`,
  xpReward: 150,
  estimatedTime: "15–20 mins",
  dailyGoal: `Connect 2 distinct components with error handling into a functioning mini-pipeline in ${cleanSubject}.`,

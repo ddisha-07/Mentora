@@ -3,9 +3,80 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import {
+  Flame,
+  Zap,
+  Trophy,
+  BookOpen,
+  Rocket,
+  Layers,
+  Video,
+  Bot,
+  Target,
+  Wrench,
+  Lock,
+  Gift,
+  Package,
+  Sparkles,
+  Lightbulb,
+  HelpCircle,
+  FileText,
+  AlertTriangle,
+  Clock,
+  Check,
+  X,
+  Star,
+  Cpu,
+  Puzzle,
+} from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
 import { addXp, getStoredXpData } from '@/lib/admin/services/xpService';
+
+function renderActivityBadgeIcon(activityType?: string, className = 'w-3 h-3') {
+  switch (activityType) {
+    case 'flashcards':
+      return <Layers className={className} />;
+    case 'video':
+      return <Video className={className} />;
+    case 'dialogue':
+      return <Bot className={className} />;
+    case 'quiz':
+      return <Target className={className} />;
+    case 'task':
+      return <Wrench className={className} />;
+    default:
+      return <BookOpen className={className} />;
+  }
+}
+
+function renderMentorAvatarIcon(avatar?: string) {
+  if (avatar === '\u26A1' || avatar === 'zap') return <Zap className="w-5 h-5 text-white" />;
+  if (avatar === '\u{1F9E9}' || avatar === 'puzzle') return <Puzzle className="w-5 h-5 text-white" />;
+  if (avatar && !/[\p{Extended_Pictographic}\uFE0F]/u.test(avatar)) {
+    return <span className="text-sm font-black text-white">{avatar}</span>;
+  }
+  return <Bot className="w-5 h-5 text-white" />;
+}
+
+function renderRoadmapTileIcon(mod: { icon?: string; activityType?: string }, isCompleted: boolean, isLocked: boolean) {
+  if (isLocked) return <Lock className="w-6 h-6 sm:w-7 sm:h-7" />;
+  if (isCompleted) return <Check className="w-7 h-7 sm:w-8 sm:h-8 stroke-[3]" />;
+  switch (mod.activityType) {
+    case 'flashcards':
+      return <Layers className="w-6 h-6 sm:w-7 sm:h-7" />;
+    case 'video':
+      return <Video className="w-6 h-6 sm:w-7 sm:h-7" />;
+    case 'dialogue':
+      return <Bot className="w-6 h-6 sm:w-7 sm:h-7" />;
+    case 'quiz':
+      return <Target className="w-6 h-6 sm:w-7 sm:h-7" />;
+    case 'task':
+      return <Wrench className="w-6 h-6 sm:w-7 sm:h-7" />;
+    default:
+      return mod.icon === 'cpu' ? <Cpu className="w-6 h-6 sm:w-7 sm:h-7" /> : <BookOpen className="w-6 h-6 sm:w-7 sm:h-7" />;
+  }
+}
 
 interface ModuleContent {
   title?: string;
@@ -421,7 +492,7 @@ export default function JourneyRoadmapPage() {
       setStreakDays(xpResult.updatedData.streakDays);
       setEarnedXpToast({
         points: xpToAward,
-        message: `+${xpToAward} XP Awarded! You reached Level ${xpResult.newLevel}! 🎉`,
+        message: `+${xpToAward} XP Awarded! You reached Level ${xpResult.newLevel}!`,
       });
 
       // 2. Persist completion to database & report to admin panel
@@ -553,11 +624,11 @@ export default function JourneyRoadmapPage() {
             {/* Streak & Total XP Badges */}
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-500 text-xs font-mono font-black shadow-sm">
-                <span>🔥</span>
+                <Flame className="w-3.5 h-3.5" />
                 <span>{streakDays} Day Streak</span>
               </div>
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-orange-500/15 border border-orange-500/30 text-orange-500 text-xs font-mono font-black shadow-sm">
-                <span>⚡</span>
+                <Zap className="w-3.5 h-3.5" />
                 <span>{userXp.toLocaleString()} XP</span>
               </div>
             </div>
@@ -567,7 +638,7 @@ export default function JourneyRoadmapPage() {
           {earnedXpToast && (
             <div className="p-4 rounded-2xl bg-gradient-to-r from-[#FF6B35] to-[#E85D2C] text-white shadow-2xl flex items-center justify-between animate-in slide-in-from-top-4 duration-300 font-bold text-sm">
               <div className="flex items-center gap-2.5">
-                <span className="text-2xl animate-bounce">🏆</span>
+                <Trophy className="w-5 h-5 animate-bounce shrink-0" />
                 <span>{earnedXpToast.message}</span>
               </div>
               <button
@@ -575,7 +646,7 @@ export default function JourneyRoadmapPage() {
                 onClick={() => setEarnedXpToast(null)}
                 className="w-7 h-7 rounded-full bg-black/20 hover:bg-black/30 flex items-center justify-center text-xs font-bold transition-all"
               >
-                ✕
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
@@ -736,7 +807,7 @@ export default function JourneyRoadmapPage() {
                         onClick={() => setGuidebookLevel(lvlGroup)}
                         className="relative z-10 px-4 py-2.5 rounded-2xl bg-white/20 hover:bg-white/30 active:scale-95 border border-white/30 text-white font-mono font-bold text-xs flex items-center gap-2 shadow-md transition-all shrink-0"
                       >
-                        <span>📖</span>
+                        <BookOpen className="w-3.5 h-3.5" />
                         <span className="uppercase tracking-wider">GUIDEBOOK</span>
                       </button>
                     </div>
@@ -787,8 +858,15 @@ export default function JourneyRoadmapPage() {
                           }`}
                           style={{ top: `${1 * ROW_SPACING + 80}px`, transform: 'translateY(-50%)' }}
                         >
-                          <div className="p-3 rounded-2xl bg-black/75 backdrop-blur-md border border-white/15 text-[11px] font-mono text-orange-300 max-w-[155px] shadow-2xl leading-relaxed">
-                            &quot;{lvlGroup.level === 1 ? 'Master this gate to unlock the chest! 🚀' : 'Keep the momentum going! 🔥'}&quot;
+                          <div className="p-3 rounded-2xl bg-black/75 backdrop-blur-md border border-white/15 text-[11px] font-mono text-orange-300 max-w-[155px] shadow-2xl leading-relaxed flex items-start gap-1.5">
+                            {lvlGroup.level === 1 ? (
+                              <Rocket className="w-3.5 h-3.5 text-orange-400 shrink-0 mt-0.5" />
+                            ) : (
+                              <Flame className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                            )}
+                            <span>
+                              &quot;{lvlGroup.level === 1 ? 'Master this gate to unlock the chest!' : 'Keep the momentum going!'}&quot;
+                            </span>
                           </div>
                           <img
                             src="/dashboard-character.png"
@@ -813,17 +891,12 @@ export default function JourneyRoadmapPage() {
                           const isStartNode = mod.id === currentActiveModuleId;
                           const isJustCompleted = justCompletedModuleId === mod.id;
 
-                          // Dynamic icon: completed is checkmark, unlocked is topic/activity icon
-                          const tileIcon = isCompleted
-                            ? '✓'
-                            : (mod.icon || (mod.activityType === 'flashcards' ? '🃏' : mod.activityType === 'video' ? '🎥' : mod.activityType === 'dialogue' ? '🤖' : mod.activityType === 'quiz' ? '🎯' : '📖'));
-
                           const actBadgeLabel =
-                            mod.activityType === 'flashcards' ? '🃏 Flashcards' :
-                            mod.activityType === 'video' ? '🎥 Video' :
-                            mod.activityType === 'dialogue' ? '🤖 AI Coach' :
-                            mod.activityType === 'quiz' ? '🎯 Quiz Gate' :
-                            mod.activityType === 'task' ? '🛠️ Mission' : '📖 Concept';
+                            mod.activityType === 'flashcards' ? 'Flashcards' :
+                            mod.activityType === 'video' ? 'Video' :
+                            mod.activityType === 'dialogue' ? 'AI Coach' :
+                            mod.activityType === 'quiz' ? 'Quiz Gate' :
+                            mod.activityType === 'task' ? 'Mission' : 'Concept';
 
                           return (
                             <div
@@ -839,12 +912,12 @@ export default function JourneyRoadmapPage() {
                             >
                               <div className="relative flex flex-col items-center">
 
-                                {/* Floating "START ★" Tooltip over current active title */}
+                                {/* Floating "START" Tooltip over current active tile */}
                                 {isStartNode && !isCompleted && (
                                   <div className="absolute -top-11 z-30 pointer-events-none animate-bounce">
                                     <div className="relative px-3.5 py-1 bg-white text-[#FF6B35] font-black font-mono text-xs rounded-xl shadow-2xl border border-orange-200 tracking-wider flex items-center gap-1.5">
                                       <span>START</span>
-                                      <span className="text-[10px] text-amber-500">★</span>
+                                      <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
                                       <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-0 h-0 border-x-4 border-x-transparent border-t-6 border-t-white" />
                                     </div>
                                   </div>
@@ -891,11 +964,11 @@ export default function JourneyRoadmapPage() {
                                 >
                                   <div className="flex flex-col items-center justify-center">
                                     <span
-                                      className={`text-2xl sm:text-3xl font-black drop-shadow-md ${
+                                      className={`flex items-center justify-center drop-shadow-md ${
                                         isCompleted ? 'text-white' : isAvailable ? 'text-[#FF6B35]' : 'text-zinc-500'
                                       }`}
                                     >
-                                      {isLocked ? '🔒' : tileIcon}
+                                      {renderRoadmapTileIcon(mod, isCompleted, isLocked)}
                                     </span>
                                   </div>
                                 </button>
@@ -910,14 +983,15 @@ export default function JourneyRoadmapPage() {
                                   {/* Activity Type Badge */}
                                   <div className="flex items-center justify-center gap-1 mb-0.5">
                                     <span
-                                      className="text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
+                                      className="inline-flex items-center gap-1 text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
                                       style={{
                                         background: isCompleted ? 'rgba(255,107,53,0.18)' : isAvailable ? 'rgba(255,107,53,0.1)' : 'rgba(255,255,255,0.05)',
                                         color: isCompleted ? '#FF6B35' : isAvailable ? '#FF8C5A' : textMuted,
                                         border: isCompleted ? '1px solid rgba(255,107,53,0.35)' : '1px solid transparent',
                                       }}
                                     >
-                                      {actBadgeLabel}
+                                      {renderActivityBadgeIcon(mod.activityType, 'w-2.5 h-2.5')}
+                                      <span>{actBadgeLabel}</span>
                                     </span>
                                   </div>
 
@@ -926,9 +1000,13 @@ export default function JourneyRoadmapPage() {
                                   </p>
                                   <span className="text-[10px] font-mono block font-bold">
                                     {isCompleted ? (
-                                      <span className="text-orange-500 font-bold">✓ Completed</span>
+                                      <span className="text-orange-500 font-bold inline-flex items-center gap-1">
+                                        <Check className="w-3 h-3" /> Completed
+                                      </span>
                                     ) : isLocked ? (
-                                      <span className="text-zinc-500">🔒 Locked</span>
+                                      <span className="text-zinc-500 inline-flex items-center gap-1">
+                                        <Lock className="w-3 h-3" /> Locked
+                                      </span>
                                     ) : (
                                       <span className="text-amber-400 font-bold">+{mod.xpPoints} XP</span>
                                     )}
@@ -970,12 +1048,24 @@ export default function JourneyRoadmapPage() {
                                       boxShadow: '0 6px 0 #92400E, 0 10px 20px rgba(245,158,11,0.3)',
                                     }}
                                   >
-                                    <span>{isClaimed ? '🎁' : '📦'}</span>
+                                    {isClaimed ? (
+                                      <Gift className="w-6 h-6 text-amber-200" />
+                                    ) : (
+                                      <Package className="w-6 h-6 text-white" />
+                                    )}
                                   </div>
                                 </div>
 
-                                <span className="text-[10px] font-mono font-bold mt-1 text-amber-400">
-                                  {isClaimed ? '✓ Loot Claimed' : '⚡ +100 Bonus XP'}
+                                <span className="text-[10px] font-mono font-bold mt-1 text-amber-400 inline-flex items-center gap-1">
+                                  {isClaimed ? (
+                                    <>
+                                      <Check className="w-3 h-3" /> Loot Claimed
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Zap className="w-3 h-3" /> +100 Bonus XP
+                                    </>
+                                  )}
                                 </span>
                               </div>
                             </div>
@@ -1006,13 +1096,16 @@ export default function JourneyRoadmapPage() {
                                   boxShadow: '0 6px 0 rgba(0,0,0,0.35)',
                                 }}
                               >
-                                <span className="text-xl">🏆</span>
+                                <Trophy className="w-5 h-5 text-amber-300 mb-0.5" />
                                 <span className="text-xs font-black font-mono text-white">
                                   {item.milestoneLevel}
                                 </span>
                               </div>
-                              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-orange-400 mt-2">
-                                {isMastered ? `Unit ${item.milestoneLevel} Mastered 🎉` : `Unit ${item.milestoneLevel} Milestone`}
+                              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-orange-400 mt-2 inline-flex items-center gap-1">
+                                {isMastered && <Sparkles className="w-3 h-3" />}
+                                <span>
+                                  {isMastered ? `Unit ${item.milestoneLevel} Mastered` : `Unit ${item.milestoneLevel} Milestone`}
+                                </span>
                               </span>
                             </div>
                           );
@@ -1048,24 +1141,27 @@ export default function JourneyRoadmapPage() {
                     <span>Back to Roadmap Trail</span>
                   </button>
 
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-500/15 text-orange-500 border border-orange-500/30">
-                      {activeActivityType === 'flashcards' ? '🃏 Flashcards' :
-                       activeActivityType === 'video' ? '🎥 Video Lecture' :
-                       activeActivityType === 'dialogue' ? '🤖 AI Coaching' :
-                       activeActivityType === 'quiz' ? '🎯 Evaluation Pass Gate' :
-                       activeActivityType === 'task' ? '🛠️ Practical Mission' : '📖 Deep Dive Concept'}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-orange-500/15 text-orange-500 border border-orange-500/30">
+                      {renderActivityBadgeIcon(activeActivityType, 'w-3 h-3')}
+                      <span>
+                        {activeActivityType === 'flashcards' ? 'Flashcards' :
+                         activeActivityType === 'video' ? 'Video Lecture' :
+                         activeActivityType === 'dialogue' ? 'AI Coaching' :
+                         activeActivityType === 'quiz' ? 'Evaluation Pass Gate' :
+                         activeActivityType === 'task' ? 'Practical Mission' : 'Deep Dive Concept'}
+                      </span>
                     </span>
                     <span className="text-[10px] font-mono text-zinc-400">
                       Tile 0{activeModule.order} of {allModules.length} • Unit {activeModule.level}
                     </span>
                     {activeModule.status === 'completed' ? (
-                      <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-500/30">
-                        ✓ Completed
+                      <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-500/30">
+                        <Check className="w-3 h-3" /> Completed
                       </span>
                     ) : (
-                      <span className="text-[10px] font-mono font-bold text-amber-400 bg-amber-500/15 px-2 py-0.5 rounded-full border border-amber-500/30">
-                        🎯 Active Mission
+                      <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-amber-400 bg-amber-500/15 px-2 py-0.5 rounded-full border border-amber-500/30">
+                        <Target className="w-3 h-3" /> Active Mission
                       </span>
                     )}
                   </div>
@@ -1096,7 +1192,7 @@ export default function JourneyRoadmapPage() {
                     style={{ borderColor: cardBorder, color: textMuted }}
                     title="Close Panel"
                   >
-                    ✕
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -1112,8 +1208,8 @@ export default function JourneyRoadmapPage() {
                       <span className="text-[10px] font-mono font-bold text-orange-500 uppercase tracking-wider">
                         {activeModule.content?.readTime || activeModule.duration || '2 min read'} • Mental Model
                       </span>
-                      <span className="text-xs font-mono font-bold" style={{ color: textMuted }}>
-                        ⏱ {activeModule.duration}
+                      <span className="inline-flex items-center gap-1 text-xs font-mono font-bold" style={{ color: textMuted }}>
+                        <Clock className="w-3.5 h-3.5" /> {activeModule.duration}
                       </span>
                     </div>
 
@@ -1128,8 +1224,8 @@ export default function JourneyRoadmapPage() {
                     {/* Fun Analogy Box */}
                     {activeModule.content?.funAnalogy && (
                       <div className="p-4 rounded-xl bg-orange-500/10 border border-orange-500/25 space-y-1">
-                        <span className="text-[10px] font-mono font-bold text-orange-400 uppercase tracking-widest block">
-                          💡 Fun Intuition & Mental Model
+                        <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold text-orange-400 uppercase tracking-widest">
+                          <Lightbulb className="w-3.5 h-3.5" /> Fun Intuition &amp; Mental Model
                         </span>
                         <p className="text-xs leading-relaxed italic text-orange-200">
                           &quot;{activeModule.content.funAnalogy}&quot;
@@ -1151,7 +1247,7 @@ export default function JourneyRoadmapPage() {
                             className="p-3.5 rounded-xl border flex items-start gap-3 text-xs leading-relaxed"
                             style={{ background: panelBg, borderColor: cardBorder, color: textPrimary }}
                           >
-                            <span className="text-emerald-500 font-bold shrink-0 mt-0.5">✓</span>
+                            <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                             <span>{takeaway}</span>
                           </div>
                         ))}
@@ -1215,8 +1311,16 @@ export default function JourneyRoadmapPage() {
                         borderColor: cardBorder,
                       }}
                     >
-                      <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-orange-500 mb-2">
-                        {isFlipped ? '💡 VERIFIED ANSWER (CLICK TO FLIP BACK)' : '❓ TEST QUESTION (CLICK TO FLIP)'}
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-widest text-orange-500 mb-2">
+                        {isFlipped ? (
+                          <>
+                            <Lightbulb className="w-3.5 h-3.5" /> VERIFIED ANSWER (CLICK TO FLIP BACK)
+                          </>
+                        ) : (
+                          <>
+                            <HelpCircle className="w-3.5 h-3.5" /> TEST QUESTION (CLICK TO FLIP)
+                          </>
+                        )}
                       </span>
 
                       <h4 className="text-base sm:text-lg font-bold max-w-lg leading-relaxed" style={{ color: textPrimary }}>
@@ -1227,7 +1331,7 @@ export default function JourneyRoadmapPage() {
                     </div>
                   ) : (
                     <div className="p-8 rounded-2xl border text-center space-y-2" style={{ background: panelBg, borderColor: cardBorder }}>
-                      <span className="text-4xl">🃏</span>
+                      <Layers className="w-9 h-9 text-orange-500 mx-auto" />
                       <p className="text-xs font-semibold" style={{ color: textPrimary }}>
                         Flashcard Practice Deck
                       </p>
@@ -1327,7 +1431,7 @@ export default function JourneyRoadmapPage() {
                     </div>
                   ) : (
                     <div className="p-8 rounded-2xl border text-center space-y-2" style={{ background: panelBg, borderColor: cardBorder }}>
-                      <span className="text-4xl">🎥</span>
+                      <Video className="w-9 h-9 text-orange-500 mx-auto" />
                       <p className="text-xs font-semibold" style={{ color: textPrimary }}>
                         Video Masterclass Companion
                       </p>
@@ -1339,8 +1443,8 @@ export default function JourneyRoadmapPage() {
 
                   {activeModule.video?.summary && (
                     <div className="p-4 rounded-xl border space-y-1" style={{ background: panelBg, borderColor: cardBorder }}>
-                      <span className="text-[10px] font-mono font-bold text-orange-400 uppercase tracking-widest block">
-                        📝 Key Video Takeaways
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold text-orange-400 uppercase tracking-widest">
+                        <FileText className="w-3.5 h-3.5" /> Key Video Takeaways
                       </span>
                       <p className="text-xs leading-relaxed" style={{ color: textPrimary }}>
                         {activeModule.video.summary}
@@ -1382,8 +1486,8 @@ export default function JourneyRoadmapPage() {
               {activeActivityType === 'dialogue' && (
                 <div className="space-y-6 animate-in fade-in duration-200">
                   <div className="p-4 rounded-2xl border flex items-center gap-3.5" style={{ background: panelBg, borderColor: cardBorder }}>
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-orange-500 to-amber-400 flex items-center justify-center text-xl shadow-md">
-                      {activeModule.dialogue?.mentorAvatar || '🤖'}
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-orange-500 to-amber-400 flex items-center justify-center shadow-md shrink-0">
+                      {renderMentorAvatarIcon(activeModule.dialogue?.mentorAvatar)}
                     </div>
                     <div>
                       <h4 className="text-sm font-bold" style={{ color: textPrimary }}>
@@ -1461,8 +1565,8 @@ export default function JourneyRoadmapPage() {
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="px-3 py-1.5 rounded-xl bg-purple-500/20 border border-purple-500/40 text-purple-300 font-mono text-xs font-black">
-                        ⚡ +{activeModule.xpPoints} XP
+                      <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-purple-500/20 border border-purple-500/40 text-purple-300 font-mono text-xs font-black">
+                        <Zap className="w-3.5 h-3.5" /> +{activeModule.xpPoints} XP
                       </span>
                     </div>
                   </div>
@@ -1524,8 +1628,9 @@ export default function JourneyRoadmapPage() {
                           </div>
 
                           {quizSubmitted && q.funFact && (
-                            <p className="text-[11px] font-mono text-purple-300 pt-1">
-                              💡 <strong>Takeaway:</strong> {q.funFact}
+                            <p className="text-[11px] font-mono text-purple-300 pt-1 inline-flex items-start gap-1.5">
+                              <Lightbulb className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                              <span><strong>Takeaway:</strong> {q.funFact}</span>
                             </p>
                           )}
                         </div>
@@ -1539,8 +1644,18 @@ export default function JourneyRoadmapPage() {
                               : 'bg-red-950/60 border-red-500/60 text-red-200'
                           }`}
                         >
-                          <div className="text-2xl font-black font-mono">
-                            {quizPassed ? '🎉 GATE PASSED!' : '⚠️ SCORE BELOW PASS CRITERION'}
+                          <div className="text-2xl font-black font-mono inline-flex items-center justify-center gap-2">
+                            {quizPassed ? (
+                              <>
+                                <Trophy className="w-6 h-6 text-emerald-400" />
+                                <span>GATE PASSED!</span>
+                              </>
+                            ) : (
+                              <>
+                                <AlertTriangle className="w-6 h-6 text-red-400" />
+                                <span>SCORE BELOW PASS CRITERION</span>
+                              </>
+                            )}
                           </div>
                           <p className="text-xs">
                             Your Score: <strong className="font-mono text-sm">{quizScore}%</strong> • Required: <strong>{activeModule.passGate?.quiz?.passingScore || 70}%</strong>
@@ -1702,7 +1817,7 @@ export default function JourneyRoadmapPage() {
                 className="w-8 h-8 rounded-full border flex items-center justify-center text-xs font-bold"
                 style={{ borderColor: cardBorder, color: textMuted }}
               >
-                ✕
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
 
@@ -1728,9 +1843,10 @@ export default function JourneyRoadmapPage() {
               <button
                 type="button"
                 onClick={() => setGuidebookLevel(null)}
-                className="px-5 py-2 rounded-xl text-xs font-bold bg-[#FF6B35] text-white shadow-md hover:brightness-110"
+                className="px-5 py-2 rounded-xl text-xs font-bold bg-[#FF6B35] text-white shadow-md hover:brightness-110 inline-flex items-center gap-1.5"
               >
-                Got It ✓
+                <span>Got It</span>
+                <Check className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
@@ -1744,7 +1860,9 @@ export default function JourneyRoadmapPage() {
             className="w-full max-w-sm rounded-3xl border p-6 sm:p-8 space-y-4 text-center shadow-2xl relative"
             style={{ background: cardBg, borderColor: cardBorder }}
           >
-            <div className="text-5xl animate-bounce">🎁</div>
+            <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center mx-auto animate-bounce">
+              <Gift className="w-8 h-8 text-amber-400" />
+            </div>
             <h3 className="text-xl font-black text-white">Treasure Unlocked!</h3>
             <p className="text-xs" style={{ color: textMuted }}>
               You uncovered an architectural milestone loot chest on your trail.

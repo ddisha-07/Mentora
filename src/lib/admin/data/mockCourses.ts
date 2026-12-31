@@ -63,8 +63,8 @@ export const mockCourses = [
           }
         ],
         dialogue: {
-          mentorName: "Byte the AI Coach 🤖",
-          mentorAvatar: "🤖",
+          mentorName: "Byte the AI Coach",
+          mentorAvatar: "bot",
           tagline: "Ask me anything! No question is too silly.",
           suggestedQuestions: [
             "Give me a funny analogy for cost functions",
@@ -85,7 +85,7 @@ export const mockCourses = [
         passGate: {
           type: "quiz",
           quiz: {
-            title: "Module 1 Knowledge Duel 🎯",
+            title: "Module 1 Knowledge Duel",
             passingScore: 100,
             questions: [
               {
@@ -110,7 +110,7 @@ export const mockCourses = [
             ]
           },
           task: {
-            missionTitle: "📅 Day 1 Daily Task: Calculate Prediction Error by Hand 📊",
+            missionTitle: "Day 1 Daily Task: Calculate Prediction Error by Hand",
             xpReward: 100,
             estimatedTime: "15 mins",
             dailyGoal: "Calculate basic prediction difference and understand why minimizing error is the secret to all AI models.",
@@ -137,7 +137,7 @@ export const mockCourses = [
           readTime: "2 min read",
           tagline: "Layers of neurons playing a giant game of telephone!",
           summary: "A neural network is just layers of simple mathematical filters. The first layer spots edges, the next spots shapes, the next spots whiskers, and the output layer screams: 'IT'S A CAT!'",
-          funAnalogy: "🎮 Gaming Analogy: Each neuron is like a player on a raid team: one watches health, one deals damage, one casts shields. When their signals combine, they defeat the boss!",
+          funAnalogy: "Gaming Analogy: Each neuron is like a player on a raid team: one watches health, one deals damage, one casts shields. When their signals combine, they defeat the boss!",
           keyTakeaways: [
             "Weights = importance knobs you twist during training.",
             "Activation functions introduce non-linearity so networks can solve curved problems.",
@@ -166,8 +166,8 @@ export const mockCourses = [
           }
         ],
         dialogue: {
-          mentorName: "Byte the AI Coach 🤖",
-          mentorAvatar: "🤖",
+          mentorName: "Byte the AI Coach",
+          mentorAvatar: "bot",
           tagline: "Deep learning made fun and easy.",
           suggestedQuestions: [
             "Explain Backpropagation like I'm 10",
@@ -183,7 +183,7 @@ export const mockCourses = [
         passGate: {
           type: "task",
           quiz: {
-            title: "Module 2 Brain Teaser 🎯",
+            title: "Module 2 Brain Teaser",
             passingScore: 100,
             questions: [
               {
@@ -196,7 +196,7 @@ export const mockCourses = [
             ]
           },
           task: {
-            missionTitle: "📅 Day 2 Daily Task: Build Your First Mini-Perceptron 🛠️",
+            missionTitle: "Day 2 Daily Task: Build Your First Mini-Perceptron",
             xpReward: 120,
             estimatedTime: "15 mins",
             dailyGoal: "Build a single decision neuron that returns YES (1) or NO (0) based on simple inputs.",
@@ -222,7 +222,7 @@ export const mockCourses = [
           readTime: "2 min read",
           tagline: "Like feeling your way down a foggy mountain slope with your feet!",
           summary: "A cost function measures total prediction error across all data points. Gradient Descent calculates the slope (derivative) of that error and takes small steps downward until it reaches the global minimum.",
-          funAnalogy: "🏔️ Mountain Hiker: You are blindfolded on a foggy hill. To reach the lake at the bottom, you test the slope in each direction and take a step downward. The step size is your learning rate!",
+          funAnalogy: "Mountain Hiker: You are blindfolded on a foggy hill. To reach the lake at the bottom, you test the slope in each direction and take a step downward. The step size is your learning rate!",
           keyTakeaways: [
             "Learning rate controls step size: too large causes overshooting, too small takes forever.",
             "Stochastic Gradient Descent (SGD) computes updates per batch for speed.",
@@ -241,8 +241,8 @@ export const mockCourses = [
           { id: "fc_3_2", question: "What is the difference between Batch GD and Mini-Batch GD?", answer: "Batch GD uses all data points for each step; Mini-Batch uses small random subsets (e.g. 32 or 64 samples) for faster training.", tag: "Optimization" }
         ],
         dialogue: {
-          mentorName: "Byte the AI Coach 🤖",
-          mentorAvatar: "🤖",
+          mentorName: "Byte the AI Coach",
+          mentorAvatar: "bot",
           tagline: "Mastering optimization together.",
           suggestedQuestions: ["Why do we use Adam optimizer instead of pure GD?", "Can gradient descent get stuck in local minima?"],
           qaList: [
@@ -252,7 +252,7 @@ export const mockCourses = [
         passGate: {
           type: "quiz",
           quiz: {
-            title: "Gradient Descent Duel 🎯",
+            title: "Gradient Descent Duel",
             passingScore: 70,
             questions: [
               {
@@ -285,7 +285,7 @@ export const mockCourses = [
           readTime: "3 min read",
           tagline: "How to avoid building a machine that only works on yesterday's data.",
           summary: "Overfitting happens when a model learns noise and specific quirks in the training data rather than the underlying pattern. Regularization techniques (L1/L2 and Dropout) penalize complexity to force simpler, more robust models.",
-          funAnalogy: "📚 Cramming Student: An overfitted model is like a student who memorizes page 42 word-for-word, but fails when the test question rephrases the question!",
+          funAnalogy: "Cramming Student: An overfitted model is like a student who memorizes page 42 word-for-word, but fails when the test question rephrases the question!",
           keyTakeaways: [
             "High Bias = Underfitting (model is too simple, like a straight line through a curve).",
             "High Variance = Overfitting (model is overly complex and wiggles through every outlier).",
@@ -304,8 +304,8 @@ export const mockCourses = [
           { id: "fc_reg_2", question: "Why do we always maintain a separate Test Set?", answer: "To assess unbiased generalization performance on data the model has never encountered before.", tag: "Validation" }
         ],
         dialogue: {
-          mentorName: "Byte the AI Coach 🤖",
-          mentorAvatar: "🤖",
+          mentorName: "Byte the AI Coach",
+          mentorAvatar: "bot",
           tagline: "Ask me how to keep models generalizable.",
           suggestedQuestions: ["When should I pick L1 over L2?", "How does Dropout work in neural networks?"],
           qaList: [
@@ -315,7 +315,7 @@ export const mockCourses = [
         passGate: {
           type: "quiz",
           quiz: {
-            title: "Generalization Gate 🎯",
+            title: "Generalization Gate",
             passingScore: 70,
             questions: [
               {
@@ -346,7 +346,7 @@ export const mockCourses = [
           readTime: "3 min read",
           tagline: "Tracing the chain of blame all the way back to the input weights!",
           summary: "Backpropagation uses the calculus chain rule to calculate how much each individual weight in every layer contributed to the overall error. It then nudges every weight in the correct direction.",
-          funAnalogy: "🏆 Orchestra Rehearsal: If the symphony makes a sour chord, the conductor listens carefully to single out which violin or flute was flat and instructs only that section to tune up!",
+          funAnalogy: "Orchestra Rehearsal: If the symphony makes a sour chord, the conductor listens carefully to single out which violin or flute was flat and instructs only that section to tune up!",
           keyTakeaways: [
             "The Chain Rule allows gradient propagation backward through dozens of composite functions.",
             "Vanishing gradients happen when activations squeeze derivatives to near zero (mitigated by ReLU and ResNets).",
@@ -365,8 +365,8 @@ export const mockCourses = [
           { id: "fc_bp_2", question: "Why did ReLU largely replace Sigmoid in hidden layers?", answer: "ReLU's derivative is 1 for positive values, avoiding the saturation and vanishing gradients that plague Sigmoid.", tag: "Deep Learning" }
         ],
         dialogue: {
-          mentorName: "Byte the AI Coach 🤖",
-          mentorAvatar: "🤖",
+          mentorName: "Byte the AI Coach",
+          mentorAvatar: "bot",
           tagline: "Demystifying deep learning math.",
           suggestedQuestions: ["Can you explain the chain rule simply?", "How do residual connections fix vanishing gradients?"],
           qaList: [
@@ -376,7 +376,7 @@ export const mockCourses = [
         passGate: {
           type: "quiz",
           quiz: {
-            title: "Backpropagation Mastery Gate 🎯",
+            title: "Backpropagation Mastery Gate",
             passingScore: 70,
             questions: [
               {
@@ -402,7 +402,7 @@ export const mockCourses = [
           readTime: "3 min read",
           tagline: "Sliding mathematical magnifying glasses across pixel matrices!",
           summary: "Instead of treating every pixel independently, CNNs slide small spatial filters (kernels) over images to detect edges, curves, and textures regardless of where they appear in the frame (spatial invariance).",
-          funAnalogy: "🔍 Cookie Cutter: A 3x3 filter slides across the dough of pixels. Wherever it matches the shape of a vertical edge or a circle, it stamps a bright point on the feature map!",
+          funAnalogy: "Cookie Cutter: A 3x3 filter slides across the dough of pixels. Wherever it matches the shape of a vertical edge or a circle, it stamps a bright point on the feature map!",
           keyTakeaways: [
             "Convolutions preserve spatial relationships between neighboring pixels.",
             "Max Pooling downsamples feature maps to reduce computation and prevent overfitting.",
@@ -421,8 +421,8 @@ export const mockCourses = [
           { id: "fc_cnn_2", question: "What is Spatial Invariance in CNNs?", answer: "The ability to detect a feature (like a cat's ear) regardless of whether it appears in the top-left or bottom-right corner.", tag: "Computer Vision" }
         ],
         dialogue: {
-          mentorName: "Byte the AI Coach 🤖",
-          mentorAvatar: "🤖",
+          mentorName: "Byte the AI Coach",
+          mentorAvatar: "bot",
           tagline: "Exploring computer vision frontiers.",
           suggestedQuestions: ["Why are convolutions faster than dense layers on images?", "What is transfer learning?"],
           qaList: [
@@ -432,7 +432,7 @@ export const mockCourses = [
         passGate: {
           type: "quiz",
           quiz: {
-            title: "Vision Architecture Gate 🎯",
+            title: "Vision Architecture Gate",
             passingScore: 70,
             questions: [
               {
@@ -463,7 +463,7 @@ export const mockCourses = [
           readTime: "4 min read",
           tagline: "Every word in a sentence looks at every other word to understand context!",
           summary: "Unlike older sequential RNNs that processed text left-to-right, Transformers process entire sequences simultaneously. The self-attention mechanism assigns dynamic weights (Query, Key, Value) between all tokens in a prompt.",
-          funAnalogy: "🍸 Cocktail Party: When someone shouts your name across a crowded room, you instantly pay attention to that speaker while tuning out the rest of the chatter. That is selective attention!",
+          funAnalogy: "Cocktail Party: When someone shouts your name across a crowded room, you instantly pay attention to that speaker while tuning out the rest of the chatter. That is selective attention!",
           keyTakeaways: [
             "Query, Key, and Value vectors calculate similarity matrices between every token pair.",
             "Multi-Head Attention allows the model to attend to different aspects (syntax, tone, factual reference) simultaneously.",
@@ -482,8 +482,8 @@ export const mockCourses = [
           { id: "fc_tr_2", question: "Why do Transformers parallelize much better than LSTMs?", answer: "Because they do not process tokens sequentially step-by-step; all token embeddings are processed simultaneously via matrix multiplications.", tag: "Transformers" }
         ],
         dialogue: {
-          mentorName: "Byte the AI Coach 🤖",
-          mentorAvatar: "🤖",
+          mentorName: "Byte the AI Coach",
+          mentorAvatar: "bot",
           tagline: "Ask me anything about LLM architectures.",
           suggestedQuestions: ["Why is the square root of d_k division necessary?", "What is the difference between an encoder and decoder?"],
           qaList: [
@@ -493,7 +493,7 @@ export const mockCourses = [
         passGate: {
           type: "quiz",
           quiz: {
-            title: "Transformer Attention Duel 🎯",
+            title: "Transformer Attention Duel",
             passingScore: 70,
             questions: [
               {
@@ -519,7 +519,7 @@ export const mockCourses = [
           readTime: "3 min read",
           tagline: "Why 99% accuracy can still mean your model is a total disaster!",
           summary: "On imbalanced datasets (e.g. cancer detection where 99.9% of scans are benign), a naive model that predicts 'healthy' for everyone has 99.9% accuracy, but is completely useless! We master Precision, Recall, F1-Score, and ROC-AUC.",
-          funAnalogy: "🚨 Smoke Alarm: A good smoke alarm has high recall (it MUST ring if there's smoke, even if it occasionally false-alarms when you burn toast). In medical diagnosis, high recall saves lives!",
+          funAnalogy: "Smoke Alarm: A good smoke alarm has high recall (it MUST ring if there's smoke, even if it occasionally false-alarms when you burn toast). In medical diagnosis, high recall saves lives!",
           keyTakeaways: [
             "Precision = Of all predicted positives, how many were actually correct?",
             "Recall = Of all actual positives, how many did the model successfully catch?",
@@ -539,8 +539,8 @@ export const mockCourses = [
           { id: "fc_ev_2", question: "What is Concept Drift in production ML?", answer: "When statistical properties of real-world inputs change over time (e.g. consumer trends), degrading model performance.", tag: "MLOps" }
         ],
         dialogue: {
-          mentorName: "Byte the AI Coach 🤖",
-          mentorAvatar: "🤖",
+          mentorName: "Byte the AI Coach",
+          mentorAvatar: "bot",
           tagline: "Your MLOps and production guide.",
           suggestedQuestions: ["How do we detect data drift in production?", "What is an ROC curve?"],
           qaList: [
@@ -550,7 +550,7 @@ export const mockCourses = [
         passGate: {
           type: "quiz",
           quiz: {
-            title: "Production Certification Gate 🏆",
+            title: "Production Certification Gate",
             passingScore: 70,
             questions: [
               {
@@ -666,7 +666,7 @@ export const mockCourses = [
           readTime: "90 sec read",
           tagline: "Like a restaurant order board that instantly updates the kitchen!",
           summary: "In vanilla JS, you have to manually hunt down DOM elements and change their innerText like a stressed waiter running back and forth. In React, you just change the 'state' variable, and React re-draws the screen automatically!",
-          funAnalogy: "🍔 Burger Kitchen: When a customer orders extra pickles, you don't rebuild the entire restaurant—you just flip the state flag `hasPickles = true` and the grill serves the updated burger!",
+          funAnalogy: "Burger Kitchen: When a customer orders extra pickles, you don't rebuild the entire restaurant—you just flip the state flag `hasPickles = true` and the grill serves the updated burger!",
           keyTakeaways: [
             "UI = f(State): The screen is a direct reflection of current state.",
             "Never mutate state directly (`state.count++` is forbidden!). Use `setCount(count + 1)`.",
@@ -703,8 +703,8 @@ export const mockCourses = [
           }
         ],
         dialogue: {
-          mentorName: "Pixel the React Guru ⚡",
-          mentorAvatar: "⚡",
+          mentorName: "Pixel the React Guru",
+          mentorAvatar: "zap",
           tagline: "No boring theory, just clean code vibes.",
           suggestedQuestions: [
             "Why is my component re-rendering in an infinite loop?",
@@ -721,7 +721,7 @@ export const mockCourses = [
         passGate: {
           type: "quiz",
           quiz: {
-            title: "React State Mastery Check 🎯",
+            title: "React State Mastery Check",
             passingScore: 100,
             questions: [
               {
@@ -751,7 +751,7 @@ export const mockCourses = [
             ]
           },
           task: {
-            missionTitle: "📅 Day 1 Daily Task: Build a Quick Counter Button 🔘",
+            missionTitle: "Day 1 Daily Task: Build a Quick Counter Button",
             xpReward: 100,
             estimatedTime: "15 mins",
             dailyGoal: "Create a simple interactive button using useState that increases count on click.",
@@ -777,7 +777,7 @@ export const mockCourses = [
           readTime: "2 min read",
           tagline: "Extract reusable logic cleanly across your entire frontend codebase!",
           summary: "Custom hooks let you share stateful logic between components without sharing state itself. We combine useEffect, useMemo, and AbortController to fetch backend REST APIs cleanly without race conditions or memory leaks.",
-          funAnalogy: "🔌 Power Adapters: A custom hook is like a universal travel adapter. Any component can plug into it to get the exact data voltage it needs without knowing the internal electrical wiring!",
+          funAnalogy: "Power Adapters: A custom hook is like a universal travel adapter. Any component can plug into it to get the exact data voltage it needs without knowing the internal electrical wiring!",
           keyTakeaways: [
             "Hooks must start with 'use' and follow the Rules of Hooks (never call inside loops or conditionals).",
             "Always cleanup event listeners and abort pending network requests in useEffect returns.",
@@ -797,8 +797,8 @@ export const mockCourses = [
           { id: "fc_r2_3", question: "What is the difference between useMemo and useCallback?", answer: "useMemo caches the result of a calculation; useCallback caches the function definition itself to prevent unnecessary child re-renders.", tag: "Optimization" }
         ],
         dialogue: {
-          mentorName: "Pixel the React Guru ⚡",
-          mentorAvatar: "⚡",
+          mentorName: "Pixel the React Guru",
+          mentorAvatar: "zap",
           tagline: "Mastering hooks and modern async patterns together.",
           suggestedQuestions: [
             "When is useCallback actually necessary?",
@@ -812,7 +812,7 @@ export const mockCourses = [
         passGate: {
           type: "quiz",
           quiz: {
-            title: "Hooks & Component Architecture Gate 🎯",
+            title: "Hooks & Component Architecture Gate",
             passingScore: 70,
             questions: [
               {
@@ -837,7 +837,7 @@ export const mockCourses = [
             ]
           },
           task: {
-            missionTitle: "Build a useDebounce Custom Hook 🛠️",
+            missionTitle: "Build a useDebounce Custom Hook",
             xpReward: 120,
             estimatedTime: "15 mins",
             dailyGoal: "Build a custom hook that delays updating a search value until the user stops typing.",
@@ -864,7 +864,7 @@ export const mockCourses = [
           readTime: "3 min read",
           tagline: "Zero-bundle-size server components and type-safe server actions!",
           summary: "Next.js App Router unifies client and server. Server Components render directly on the server with zero client bundle impact and direct database access. Server Actions allow seamless form mutations without writing dedicated API boilerplate.",
-          funAnalogy: "🍽️ Chef vs Waiter: A Server Component is like food prepped and plated in the kitchen before serving—customers receive ready meals without needing kitchen ovens at their table!",
+          funAnalogy: "Chef vs Waiter: A Server Component is like food prepped and plated in the kitchen before serving—customers receive ready meals without needing kitchen ovens at their table!",
           keyTakeaways: [
             "React Server Components (RSC) execute exclusively on the server with zero JavaScript sent to client.",
             "Server Actions provide RPC-style type-safe database mutations directly from JSX forms.",
@@ -884,8 +884,8 @@ export const mockCourses = [
           { id: "fc_r3_3", question: "What directive marks an interactive client boundary in Next.js App Router?", answer: "'use client' placed at the very top of the file before imports.", tag: "Architecture" }
         ],
         dialogue: {
-          mentorName: "Pixel the React Guru ⚡",
-          mentorAvatar: "⚡",
+          mentorName: "Pixel the React Guru",
+          mentorAvatar: "zap",
           tagline: "Your guide to modern enterprise full-stack development.",
           suggestedQuestions: [
             "Why use Server Components over traditional client-side fetching?",
@@ -899,7 +899,7 @@ export const mockCourses = [
         passGate: {
           type: "quiz",
           quiz: {
-            title: "Full-Stack Production Certification Gate 🏆",
+            title: "Full-Stack Production Certification Gate",
             passingScore: 70,
             questions: [
               {
@@ -1019,7 +1019,7 @@ export const mockCourses = [
           readTime: "90 sec read",
           tagline: "Why O(N²) will make your server catch on fire!",
           summary: "Big-O doesn't measure seconds on a clock—it measures how your algorithm slows down when your user base explodes from 10 people to 10,000,000 people!",
-          funAnalogy: "📞 Phonebook Analogy: Looking up 'Smith' by checking every single page one by one is O(N). Flipping the phonebook directly to the middle and cutting in half each time is O(log N). O(log N) takes 20 steps even for 1,000,000 names!",
+          funAnalogy: "Phonebook Analogy: Looking up 'Smith' by checking every single page one by one is O(N). Flipping the phonebook directly to the middle and cutting in half each time is O(log N). O(log N) takes 20 steps even for 1,000,000 names!",
           keyTakeaways: [
             "O(1): Constant time (instant, like picking up a book on your desk).",
             "O(log N): Binary Search (divide and conquer masterclass).",
@@ -1048,8 +1048,8 @@ export const mockCourses = [
           }
         ],
         dialogue: {
-          mentorName: "Algo, The Puzzle Master 🧩",
-          mentorAvatar: "🧩",
+          mentorName: "Algo, The Puzzle Master",
+          mentorAvatar: "puzzle",
           tagline: "Cracking algorithmic patterns together.",
           suggestedQuestions: [
             "When should I choose BFS over DFS?",
@@ -1066,7 +1066,7 @@ export const mockCourses = [
         passGate: {
           type: "quiz",
           quiz: {
-            title: "Big-O Arena Duel 🎯",
+            title: "Big-O Arena Duel",
             passingScore: 100,
             questions: [
               {
@@ -1079,7 +1079,7 @@ export const mockCourses = [
             ]
           },
           task: {
-            missionTitle: "📅 Day 1 Daily Task: Find a Target Sum in an Array 🧩",
+            missionTitle: "Day 1 Daily Task: Find a Target Sum in an Array",
             xpReward: 120,
             estimatedTime: "15 mins",
             dailyGoal: "Find two numbers in an array that add up to a target number using a simple dictionary/object.",
@@ -1105,7 +1105,7 @@ export const mockCourses = [
           readTime: "2 min read",
           tagline: "From social networks to Google Maps: graphs run modern tech!",
           summary: "Trees and graphs represent relationships. BFS explores layer-by-layer using a queue, guaranteeing the shortest path in unweighted graphs. DFS plunges deep using recursion or a stack, ideal for cycle detection and topological sorting.",
-          funAnalogy: "🌊 Ripple vs Spelunker: BFS is like a pebble dropped in water creating outward expanding ripple rings. DFS is like a cave explorer following a single winding cavern until hitting a dead end before backtracking!",
+          funAnalogy: "Ripple vs Spelunker: BFS is like a pebble dropped in water creating outward expanding ripple rings. DFS is like a cave explorer following a single winding cavern until hitting a dead end before backtracking!",
           keyTakeaways: [
             "BFS uses a Queue (FIFO) and discovers the shortest path in unweighted graphs.",
             "DFS uses a Stack / Recursion (LIFO) and is perfect for cycle detection and backtracking.",
@@ -1125,8 +1125,8 @@ export const mockCourses = [
           { id: "fc_d2_3", question: "How do you detect a cycle in a directed graph using DFS?", answer: "Track vertices in the current recursion call stack (or 3-color state: unvisited, visiting, visited). If you hit a 'visiting' node, a cycle exists!", tag: "Advanced" }
         ],
         dialogue: {
-          mentorName: "Algo, The Puzzle Master 🧩",
-          mentorAvatar: "🧩",
+          mentorName: "Algo, The Puzzle Master",
+          mentorAvatar: "puzzle",
           tagline: "Mastering graph traversals together.",
           suggestedQuestions: [
             "When should I use BFS vs DFS?",
@@ -1140,7 +1140,7 @@ export const mockCourses = [
         passGate: {
           type: "quiz",
           quiz: {
-            title: "Graph & Tree Traversal Gate 🎯",
+            title: "Graph & Tree Traversal Gate",
             passingScore: 70,
             questions: [
               {
@@ -1165,7 +1165,7 @@ export const mockCourses = [
             ]
           },
           task: {
-            missionTitle: "Implement Breadth-First Search on a Tree 🛠️",
+            missionTitle: "Implement Breadth-First Search on a Tree",
             xpReward: 120,
             estimatedTime: "15 mins",
             dailyGoal: "Implement level-order traversal on a binary tree using a queue.",
@@ -1192,7 +1192,7 @@ export const mockCourses = [
           readTime: "3 min read",
           tagline: "Remembering past answers so you never repeat work!",
           summary: "Dynamic Programming applies to problems with Overlapping Subproblems and Optimal Substructure. We explore Top-Down Memoization (caching recursion) and Bottom-Up Tabulation (iterative arrays), reducing exponential runtimes to linear O(N) or polynomial bounds.",
-          funAnalogy: "📝 Math Shortcut: If someone asks what 1+1+1+1+1 is, you count 5. If they add another '+ 1', you don't start from zero—you remember 5, add 1, and shout 6!",
+          funAnalogy: "Math Shortcut: If someone asks what 1+1+1+1+1 is, you count 5. If they add another '+ 1', you don't start from zero—you remember 5, add 1, and shout 6!",
           keyTakeaways: [
             "Overlapping Subproblems: Recursion calls the same state multiple times.",
             "Memoization: Store results in a hash table or array during recursion.",
@@ -1212,8 +1212,8 @@ export const mockCourses = [
           { id: "fc_d3_3", question: "How does DP reduce the Fibonacci calculation from O(2^N) to O(N)?", answer: "By computing each Fibonacci number once and reusing the previous two values instead of branching exponentially.", tag: "Complexity" }
         ],
         dialogue: {
-          mentorName: "Algo, The Puzzle Master 🧩",
-          mentorAvatar: "🧩",
+          mentorName: "Algo, The Puzzle Master",
+          mentorAvatar: "puzzle",
           tagline: "Your guide to mastering dynamic programming and competitive problem solving.",
           suggestedQuestions: [
             "How do I recognize a DP problem in an interview?",
@@ -1227,7 +1227,7 @@ export const mockCourses = [
         passGate: {
           type: "quiz",
           quiz: {
-            title: "Production Algorithmic Certification Gate 🏆",
+            title: "Production Algorithmic Certification Gate",
             passingScore: 70,
             questions: [
               {

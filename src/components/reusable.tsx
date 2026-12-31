@@ -15,7 +15,12 @@ import {
   ShieldAlert,
   Bookmark,
   Search,
-  ChevronRight
+  ChevronRight,
+  Bot,
+  FileText,
+  Wrench,
+  Lightbulb,
+  Check
 } from 'lucide-react';
 import { UserRole } from '../types';
 import { ROLES_CONFIG } from '../config/roles';
@@ -503,11 +508,18 @@ export function AnswerTypeBadge({ type }: { type: 'standard' | 'expert' | 'verif
     standard: 'Peer Answer',
     expert: 'Expert Response',
     verified: 'Verified Solution',
-    ai_generated: 'AI Generated 🤖',
-    expert_verified: 'Expert Verified ✓',
-    based_on_sop: 'Based on SOP 📋',
-    senior_employee: 'Senior Employee Answer 🛠️',
-    retired_expert: 'Retired Expert Insight 💡'
+    ai_generated: 'AI Generated',
+    expert_verified: 'Expert Verified',
+    based_on_sop: 'Based on SOP',
+    senior_employee: 'Senior Employee Answer',
+    retired_expert: 'Retired Expert Insight'
+  };
+  const icons: Record<string, React.ReactNode> = {
+    ai_generated: <Bot className="w-3 h-3" />,
+    expert_verified: <Check className="w-3 h-3" />,
+    based_on_sop: <FileText className="w-3 h-3" />,
+    senior_employee: <Wrench className="w-3 h-3" />,
+    retired_expert: <Lightbulb className="w-3 h-3" />,
   };
   const colors = {
     standard: 'bg-muted text-muted-foreground border-border',
@@ -521,8 +533,9 @@ export function AnswerTypeBadge({ type }: { type: 'standard' | 'expert' | 'verif
   };
 
   return (
-    <span className={`px-2 py-0.5 rounded-md border text-[9px] font-bold ${colors[type] || colors.standard}`}>
-      {labels[type] || type}
+    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[9px] font-bold ${colors[type] || colors.standard}`}>
+      {icons[type]}
+      <span>{labels[type] || type}</span>
     </span>
   );
 }

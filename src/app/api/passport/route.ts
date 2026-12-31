@@ -38,6 +38,9 @@ export interface PassportPayload {
   signature: string;
   averageScore: number;
   totalXp: number;
+  streakDays: number;
+  completedModules: number;
+  totalModules: number;
   verifiedSkills: PassportSkillEntry[];
   domainProficiency: { domain: string; pct: number; level: string }[];
   badges: PassportBadgeEntry[];
@@ -65,15 +68,17 @@ function tierLabel(pct: number): string {
 }
 
 async function assemblePassportForUser(uid: string): Promise<PassportPayload> {
-  const [userDoc, attemptsSnap, skillsSnap, coursesSnap, reportsSnap] = await Promise.all([
+  const [userDoc, attemptsSnap, skillsSnap, coursesSnap, reportsSnap, streakDoc] = await Promise.all([
     adminDb.collection('users').doc(uid).get().catch(() => null),
     adminDb.collection('quiz_attempts').where('userId', '==', uid).get().catch(() => null),
     adminDb.collection('user_skills').where('userId', '==', uid).get().catch(() => null),
     adminDb.collection('user_courses').where('userId', '==', uid).get().catch(() => null),
     adminDb.collection('skill_gap_reports').where('userId', '==', uid).get().catch(() => null),
+    adminDb.collection('user_streaks').doc(uid).get().catch(() => null),
   ]);
 
   const userData = userDoc?.exists ? serializeDoc(userDoc.id, userDoc.data() || {}) : {};
+  const streakData = streakDoc?.exists ? serializeDoc(streakDoc.id, streakDoc.data() || {}) : {};
   const holderName = String(
     userData.fullName || userData.name || userData.email?.split('@')[0] || 'Mentora Learner'
   );
@@ -168,6 +173,27 @@ async function assemblePassportForUser(uid: string): Promise<PassportPayload> {
 
   const totalXp = Number(userData.totalPoints || 0);
   const completedCoursesCount = userCourses.filter((c: any) => c.status === 'completed').length;
+  const streakDays = Math.max(
+    0,
+    Number(streakData?.longestStreak || 0),
+    Number(streakData?.currentStreak || 0),
+    Number(userData.streakDays || 0)
+  );
+  const completedModules = userCourses.reduce(
+    (sum: number, c: any) =>
+      sum + (Array.isArray(c.completedModuleIds) ? c.completedModuleIds.length : 0),
+    0
+  );
+  const enrolledTotalModules = userCourses.reduce(
+    (sum: number, c: any) => sum + Number(c.totalModules || 0),
+    0
+  );
+  const plannedModules = latestReport
+    ? (latestReport.plan?.days30?.length || 0) +
+      (latestReport.plan?.days60?.length || 0) +
+      (latestReport.plan?.days90?.length || 0)
+    : 0;
+  const totalModules = Math.max(completedModules, enrolledTotalModules || plannedModules || 0);
 
   const badges: PassportBadgeEntry[] = [
     {
@@ -219,6 +245,9 @@ async function assemblePassportForUser(uid: string): Promise<PassportPayload> {
     signature: buildSignature(`${passportId}:${uid}:${verifiedSkills.length}:${averageScore}`),
     averageScore,
     totalXp,
+    streakDays,
+    completedModules,
+    totalModules,
     verifiedSkills,
     domainProficiency,
     badges,

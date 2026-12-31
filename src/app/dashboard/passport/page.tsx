@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Shield,
   X,
   Link2,
-  FileText,
+  Download,
+  Loader2,
   Check,
   Search,
   BarChart3,
@@ -19,6 +20,11 @@ import {
 } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
+import {
+  SkillPassportCertificateCard,
+  buildSkillPassportPdfData,
+  exportSkillPassportPdf,
+} from '@/components/passport/SkillPassportCertificate';
 import type { PassportPayload, PassportSkillEntry } from '@/app/api/passport/route';
 
 function renderBadgeIcon(icon: string) {
@@ -40,7 +46,9 @@ export default function SkillPassportPage() {
   const [loading, setLoading] = useState(true);
   const [selectedProof, setSelectedProof] = useState<PassportSkillEntry | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const certificateRef = useRef<HTMLDivElement>(null);
 
   const bgPage = isBright ? '#FFF8F0' : '#111010';
   const cardBg = isBright ? '#FFFFFF' : '#1C1916';
@@ -77,12 +85,23 @@ export default function SkillPassportPage() {
     setTimeout(() => setToastMessage(null), 4000);
   };
 
-  const handleExportPDF = () => {
-    setToastMessage('Opening printable certificate view...');
-    setTimeout(() => {
-      if (typeof window !== 'undefined') window.print();
-      setToastMessage(null);
-    }, 300);
+  const handleExportPDF = async () => {
+    if (!passport || !certificateRef.current || isExportingPdf) return;
+    setIsExportingPdf(true);
+    try {
+      const pdfData = buildSkillPassportPdfData(passport);
+      await exportSkillPassportPdf(certificateRef.current, pdfData);
+      setToastMessage('SkillPassport PDF downloaded successfully!');
+    } catch (error) {
+      console.error('PDF export failed, opening print fallback:', error);
+      setToastMessage('Opening print dialog as PDF fallback...');
+      setTimeout(() => {
+        if (typeof window !== 'undefined') window.print();
+      }, 400);
+    } finally {
+      setIsExportingPdf(false);
+      setTimeout(() => setToastMessage(null), 4000);
+    }
   };
 
   return (
@@ -91,9 +110,45 @@ export default function SkillPassportPage() {
       className="min-h-screen flex"
       style={{ background: bgPage, fontFamily: 'var(--font-geist-sans), sans-serif' }}
     >
-      <DashboardSidebar />
+      <style>{`
+        .passport-print-stage {
+          position: fixed;
+          left: -99999px;
+          top: 0;
+          pointer-events: none;
+          z-index: -1;
+        }
+        @media print {
+          @page {
+            size: A4 landscape;
+            margin: 0;
+          }
+          body {
+            background: #09090b !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          .passport-no-print {
+            display: none !important;
+          }
+          .passport-print-stage {
+            position: static !important;
+            left: auto !important;
+            width: 100% !important;
+            min-height: 100vh !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            z-index: 1 !important;
+            pointer-events: auto !important;
+          }
+        }
+      `}</style>
+      <div className="passport-no-print">
+        <DashboardSidebar />
+      </div>
 
-      <main className="flex-1 ml-[76px] lg:ml-[84px] min-h-screen overflow-y-auto px-4 sm:px-6 lg:px-10 py-8">
+      <main className="passport-no-print flex-1 ml-[76px] lg:ml-[84px] min-h-screen overflow-y-auto px-4 sm:px-6 lg:px-10 py-8">
         <div className="max-w-6xl mx-auto space-y-8">
           {toastMessage && (
             <div className="p-4 rounded-2xl bg-orange-950/90 border border-orange-500/70 text-orange-200 text-sm font-medium shadow-2xl flex items-center justify-between">
@@ -140,11 +195,20 @@ export default function SkillPassportPage() {
               <button
                 type="button"
                 onClick={handleExportPDF}
-                disabled={!passport}
+                disabled={!passport || isExportingPdf}
                 className="px-5 py-2.5 rounded-xl font-bold text-xs shadow-lg transition-all active:scale-95 flex items-center gap-2 bg-gradient-to-r from-[#FF6B35] to-[#E85D2C] text-white btn-white-text hover:brightness-110 shadow-orange-500/20 disabled:opacity-50 cursor-pointer"
               >
-                <FileText className="w-3.5 h-3.5" />
-                <span>Export Certificate (PDF)</span>
+                {isExportingPdf ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Exporting PDF...</span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download PDF</span>
+                  </>
+                )}
               </button>
             </div>
           </div>
@@ -576,6 +640,15 @@ export default function SkillPassportPage() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {passport && (
+        <div className="passport-print-stage" aria-hidden="true">
+          <SkillPassportCertificateCard
+            ref={certificateRef}
+            data={buildSkillPassportPdfData(passport)}
+          />
         </div>
       )}
     </div>

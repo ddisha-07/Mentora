@@ -47,22 +47,22 @@ export function getIllustrationInfo(title = '', category = ''): {
     return { illustrationType: 'typescript', techLogo: 'TS' };
   }
   if (text.includes('docker') || text.includes('kubernetes') || text.includes('k8s') || text.includes('container') || text.includes('cloud')) {
-    return { illustrationType: 'docker', techLogo: '🐳' };
+    return { illustrationType: 'docker', techLogo: 'K8S' };
   }
   if (text.includes('graph') || text.includes('rest') || text.includes('api')) {
     return { illustrationType: 'graphql', techLogo: 'API' };
   }
   if (text.includes('redis') || text.includes('sql') || text.includes('postgres') || text.includes('database') || text.includes('data structure')) {
-    return { illustrationType: 'redis', techLogo: '💾' };
+    return { illustrationType: 'redis', techLogo: 'SQL' };
   }
   if (text.includes('microservice') || text.includes('distributed') || text.includes('system') || text.includes('devops')) {
-    return { illustrationType: 'microservices', techLogo: '⚙️' };
+    return { illustrationType: 'microservices', techLogo: 'SYS' };
   }
   if (text.includes('ai') || text.includes('machine learning') || text.includes('neural') || text.includes('deep learning') || text.includes('gpt')) {
-    return { illustrationType: 'general', techLogo: '🧠' };
+    return { illustrationType: 'general', techLogo: 'AI' };
   }
 
-  return { illustrationType: 'general', techLogo: '⚡' };
+  return { illustrationType: 'general', techLogo: 'DEV' };
 }
 
 export function getTechDetails(title = '', category = ''): {
@@ -75,7 +75,7 @@ export function getTechDetails(title = '', category = ''): {
   if (text.includes('node') || text.includes('express') || text.includes('rest api') || text.includes('backend api') || text.includes('rest')) {
     return {
       techLogo: 'NODE.JS',
-      techIcon: '⚙️',
+      techIcon: 'API',
       techGradient: 'linear-gradient(135deg, #1a2a3a, #0f1c2a)',
       techTextColor: '#93c5fd',
     };
@@ -83,7 +83,7 @@ export function getTechDetails(title = '', category = ''): {
   if (text.includes('type') || text.includes('script') || text.includes('react') || text.includes('frontend') || text.includes('next')) {
     return {
       techLogo: 'TYPESCRIPT',
-      techIcon: '👾',
+      techIcon: 'TS',
       techGradient: 'linear-gradient(135deg, #172554, #0f172a)',
       techTextColor: '#38bdf8',
     };
@@ -91,7 +91,7 @@ export function getTechDetails(title = '', category = ''): {
   if (text.includes('python')) {
     return {
       techLogo: 'PYTHON',
-      techIcon: '🐍',
+      techIcon: 'PY',
       techGradient: 'linear-gradient(135deg, #2e2608, #181404)',
       techTextColor: '#facc15',
     };
@@ -99,7 +99,7 @@ export function getTechDetails(title = '', category = ''): {
   if (text.includes('ai') || text.includes('machine learning') || text.includes('llm') || text.includes('neural') || text.includes('deep learning')) {
     return {
       techLogo: 'AI / ML',
-      techIcon: '🧠',
+      techIcon: 'AI',
       techGradient: 'linear-gradient(135deg, #3b0764, #1e0338)',
       techTextColor: '#c084fc',
     };
@@ -107,7 +107,7 @@ export function getTechDetails(title = '', category = ''): {
   if (text.includes('postgres') || text.includes('sql') || text.includes('database') || text.includes('redis')) {
     return {
       techLogo: 'POSTGRES',
-      techIcon: '💾',
+      techIcon: 'SQL',
       techGradient: 'linear-gradient(135deg, #064e3b, #022c22)',
       techTextColor: '#34d399',
     };
@@ -115,14 +115,14 @@ export function getTechDetails(title = '', category = ''): {
   if (text.includes('docker') || text.includes('k8s') || text.includes('kubernetes') || text.includes('cloud') || text.includes('aws')) {
     return {
       techLogo: 'CLOUD / K8S',
-      techIcon: '☸️',
+      techIcon: 'K8S',
       techGradient: 'linear-gradient(135deg, #0c4a6e, #082f49)',
       techTextColor: '#38bdf8',
     };
   }
   return {
     techLogo: 'MENTORA',
-    techIcon: '⚡',
+    techIcon: 'PRO',
     techGradient: 'linear-gradient(135deg, #431407, #1c0702)',
     techTextColor: '#fb923c',
   };

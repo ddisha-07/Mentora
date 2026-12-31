@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useTheme } from '@/context/ThemeContext';
-import { Check } from 'lucide-react';
+import { Check, ChevronRight } from 'lucide-react';
 
 const platformFeatures = [
   {
@@ -479,7 +479,7 @@ export default function HomePage() {
                           : 'text-orange-400/80 drop-shadow-[0_0_8px_rgba(249,115,22,0.8)]'
                       }`}
                     >
-                      ▶
+                      <ChevronRight className="w-4 h-4" />
                     </div>
                   )}
                 </div>

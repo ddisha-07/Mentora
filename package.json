@@ -26,6 +26,7 @@
     "firebase": "^12.19.0",
     "firebase-admin": "^13.10.0",
     "framer-motion": "^13.2.0",
+    "html2canvas-pro": "^2.8.1",
     "jose": "^6.2.11",
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^1.43.0",
