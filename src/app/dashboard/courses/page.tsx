@@ -53,6 +53,51 @@ function renderArtworkIcon(iconName: string, className = 'w-4 h-4') {
   }
 }
 
+const COURSE_DECK_PALETTE = [
+  {
+    // 1. Tangerine Apricot Glass
+    brightBg: 'linear-gradient(155deg, rgba(255, 243, 232, 0.78) 0%, rgba(254, 215, 170, 0.62) 100%)',
+    brightBorder: 'rgba(249, 115, 22, 0.36)',
+    darkBg: 'linear-gradient(155deg, rgba(67, 28, 12, 0.76) 0%, rgba(28, 13, 6, 0.84) 100%)',
+    darkBorder: 'rgba(255, 107, 53, 0.35)',
+  },
+  {
+    // 2. Honey Amber Glass
+    brightBg: 'linear-gradient(155deg, rgba(254, 246, 210, 0.78) 0%, rgba(253, 224, 136, 0.60) 100%)',
+    brightBorder: 'rgba(245, 158, 11, 0.38)',
+    darkBg: 'linear-gradient(155deg, rgba(62, 40, 10, 0.76) 0%, rgba(26, 18, 6, 0.84) 100%)',
+    darkBorder: 'rgba(245, 158, 11, 0.35)',
+  },
+  {
+    // 3. Terracotta Peach Glass
+    brightBg: 'linear-gradient(155deg, rgba(255, 235, 226, 0.78) 0%, rgba(253, 198, 174, 0.62) 100%)',
+    brightBorder: 'rgba(234, 88, 12, 0.34)',
+    darkBg: 'linear-gradient(155deg, rgba(68, 24, 18, 0.76) 0%, rgba(28, 11, 9, 0.84) 100%)',
+    darkBorder: 'rgba(234, 88, 12, 0.35)',
+  },
+  {
+    // 4. Sunset Coral Tint
+    brightBg: 'linear-gradient(155deg, rgba(255, 232, 228, 0.78) 0%, rgba(253, 194, 184, 0.60) 100%)',
+    brightBorder: 'rgba(225, 29, 72, 0.24)',
+    darkBg: 'linear-gradient(155deg, rgba(64, 20, 26, 0.76) 0%, rgba(26, 10, 13, 0.84) 100%)',
+    darkBorder: 'rgba(244, 63, 94, 0.30)',
+  },
+  {
+    // 5. Toasted Saffron Cream
+    brightBg: 'linear-gradient(155deg, rgba(255, 248, 234, 0.80) 0%, rgba(252, 221, 178, 0.64) 100%)',
+    brightBorder: 'rgba(217, 119, 6, 0.34)',
+    darkBg: 'linear-gradient(155deg, rgba(54, 34, 18, 0.76) 0%, rgba(22, 14, 8, 0.84) 100%)',
+    darkBorder: 'rgba(217, 119, 6, 0.35)',
+  },
+  {
+    // 6. Caramel Bronze Mist
+    brightBg: 'linear-gradient(155deg, rgba(253, 238, 222, 0.78) 0%, rgba(245, 198, 158, 0.62) 100%)',
+    brightBorder: 'rgba(194, 65, 12, 0.34)',
+    darkBg: 'linear-gradient(155deg, rgba(58, 25, 14, 0.76) 0%, rgba(24, 11, 7, 0.84) 100%)',
+    darkBorder: 'rgba(249, 115, 22, 0.32)',
+  },
+];
+
 interface FannedCourse {
   id: string;
   title: string;
@@ -795,6 +840,7 @@ export default function CoursesPage() {
                         // Stacking order: selected card has highest z-index (40).
                         // Each card to the right is stacked below the one to its left.
                         const zIndex = 40 - slot;
+                        const shade = COURSE_DECK_PALETTE[idx % COURSE_DECK_PALETTE.length];
 
                         return (
                           <div
@@ -806,6 +852,14 @@ export default function CoursesPage() {
                             style={{
                               left: `${leftOffset}px`,
                               zIndex,
+                              background: isBright ? shade.brightBg : shade.darkBg,
+                              borderColor: isSelected
+                                ? '#FF6B35'
+                                : isBright
+                                ? shade.brightBorder
+                                : shade.darkBorder,
+                              backdropFilter: 'blur(18px)',
+                              WebkitBackdropFilter: 'blur(18px)',
                               transform: isSelected
                                 ? 'translateY(-8px) scale(1.02)'
                                 : isHovered
@@ -813,50 +867,33 @@ export default function CoursesPage() {
                                 : 'translateY(0px) scale(1)',
                               transition: 'all 450ms cubic-bezier(0.22, 1, 0.36, 1)',
                             }}
-                            className={`absolute w-[220px] sm:w-[235px] h-[310px] sm:h-[325px] rounded-[28px] p-4 flex flex-col justify-between border cursor-pointer select-none backdrop-blur-md transition-all duration-300 ${
+                            className={`absolute w-[220px] sm:w-[235px] h-[310px] sm:h-[325px] rounded-[28px] p-4 flex flex-col justify-between border cursor-pointer select-none transition-all duration-300 ${
                               isBright
                                 ? isSelected
-                                  ? 'ring-2 ring-orange-500/70 shadow-2xl shadow-orange-500/15 border-orange-400'
+                                  ? 'ring-2 ring-orange-500/75 shadow-2xl shadow-orange-500/20'
                                   : isHovered
-                                  ? 'border-orange-300 shadow-xl'
-                                  : 'border-[#FED7AA] shadow-lg'
+                                  ? 'shadow-xl shadow-orange-500/10'
+                                  : 'shadow-lg shadow-orange-950/5'
                                 : isSelected
-                                  ? 'ring-2 ring-orange-500/70 shadow-2xl shadow-orange-500/25 border-orange-400/50'
+                                  ? 'ring-2 ring-orange-500/70 shadow-2xl shadow-orange-500/25'
                                   : isHovered
-                                  ? 'border-white/30 shadow-2xl'
-                                  : 'border-white/10 shadow-lg'
+                                  ? 'shadow-2xl'
+                                  : 'shadow-lg'
                             }`}
                           >
-                            {/* Stacking depth overlay: soft shading for cards tucked underneath */}
+                            {/* Subtle stacking depth sheen for cards tucked underneath */}
                             {!isSelected && (
                               <div
                                 className={`absolute inset-0 rounded-[28px] pointer-events-none transition-opacity duration-300 ${
-                                  isBright ? 'bg-[#FDBA74]' : 'bg-black'
+                                  isBright ? 'bg-orange-950' : 'bg-black'
                                 }`}
                                 style={{
                                   opacity: isHovered
                                     ? 0
                                     : isBright
-                                    ? Math.min(0.08 + (slot - 1) * 0.05, 0.22)
-                                    : Math.min(0.12 + (slot - 1) * 0.08, 0.3),
+                                    ? Math.min(0.02 + (slot - 1) * 0.015, 0.08)
+                                    : Math.min(0.08 + (slot - 1) * 0.05, 0.22),
                                 }}
-                              />
-                            )}
-
-                            {/* Inner Card Background Gradient */}
-                            {isBright ? (
-                              <div
-                                className="absolute inset-0 rounded-[28px] -z-10"
-                                style={{
-                                  background: isSelected
-                                    ? 'linear-gradient(180deg, #FFFFFF 0%, #FFF5EC 100%)'
-                                    : 'linear-gradient(180deg, #FFFDFB 0%, #FAF0E6 100%)',
-                                }}
-                              />
-                            ) : (
-                              <div
-                                className={`absolute inset-0 rounded-[28px] bg-gradient-to-b ${course.cardColor} -z-10`}
-                                style={{ opacity: 0.95 }}
                               />
                             )}
 
@@ -864,8 +901,8 @@ export default function CoursesPage() {
                             <div
                               className={`flex items-center justify-between gap-1.5 p-1.5 rounded-full backdrop-blur-md border ${
                                 isBright
-                                  ? 'bg-[#FFF3EB] border-[#FED7AA]'
-                                  : 'bg-black/40 border-white/10'
+                                  ? 'bg-white/65 border-white/80'
+                                  : 'bg-black/35 border-white/10'
                               }`}
                             >
                               <div className="flex items-center gap-1.5 min-w-0">
@@ -939,8 +976,8 @@ export default function CoursesPage() {
                             <div
                               className={`grid grid-cols-2 gap-1.5 py-1.5 px-2 rounded-2xl backdrop-blur-md border text-left ${
                                 isBright
-                                  ? 'bg-[#FFF3EB] border-[#FED7AA]'
-                                  : 'bg-black/40 border-white/10'
+                                  ? 'bg-white/65 border-white/80'
+                                  : 'bg-black/35 border-white/10'
                               }`}
                             >
                               <div className="space-y-0.5">
